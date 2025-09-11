@@ -29,8 +29,10 @@ export const allStages: Omit<TherapyStage, 'status' | 'scheduledDate'>[] = [
   { name: 'Raktamokshana', description: 'Blood Purification', icon: HeartPulse },
 ];
 
-function createPatientStages(statuses: TherapyStageStatus[]): TherapyStage[] {
-  return allStages.map((stage, index) => ({
+function createPatientStages(statuses: TherapyStageStatus[], therapyPlan: string[]): TherapyStage[] {
+  return allStages
+    .filter(stage => therapyPlan.includes(stage.name))
+    .map((stage, index) => ({
     ...stage,
     status: statuses[index] || 'Pending',
     scheduledDate: new Date(new Date().setDate(new Date().getDate() + index * 3)).toISOString().split('T')[0],
@@ -40,34 +42,26 @@ function createPatientStages(statuses: TherapyStageStatus[]): TherapyStage[] {
 export const initialPatients: Patient[] = [
   {
     id: 1,
-    name: 'Anjali Sharma',
-    loginId: 'anjali',
+    name: 'Amit Khanna',
+    loginId: 'amitk',
     practitioner: 'Dr. Ramesh Sharma',
-    therapyStartDate: '2024-05-20',
-    stages: createPatientStages(['Completed', 'In-Progress', 'Pending', 'Pending', 'Pending']),
+    therapyStartDate: '2024-07-20',
+    stages: createPatientStages(['Completed', 'In-Progress'], ['Virechana', 'Vamana']),
   },
   {
     id: 2,
-    name: 'Rajesh Kumar',
-    loginId: 'rajesh',
+    name: 'Sunita Mehra',
+    loginId: 'sunita55',
     practitioner: 'Dr. Priya Nair',
-    therapyStartDate: '2024-05-18',
-    stages: createPatientStages(['Completed', 'Completed', 'Completed', 'Completed', 'Completed']),
+    therapyStartDate: '2024-07-18',
+    stages: createPatientStages(['Completed', 'Completed'], ['Basti', 'Nasya']),
   },
   {
     id: 3,
-    name: 'Priya Singh',
-    loginId: 'priya',
+    name: 'Rahul Bansal',
+    loginId: 'rahulb',
     practitioner: 'Dr. Sanjay Gupta',
-    therapyStartDate: '2024-05-22',
-    stages: createPatientStages(['Pending', 'Pending', 'Pending', 'Pending', 'Pending']),
-  },
-    {
-    id: 4,
-    name: 'Amit Patel',
-    loginId: 'amit',
-    practitioner: 'Dr. Anil Kumar',
-    therapyStartDate: '2024-05-21',
-    stages: createPatientStages(['Completed', 'Pending', 'Pending', 'Pending', 'Pending']),
+    therapyStartDate: '2024-07-22',
+    stages: createPatientStages(['Pending', 'Pending'], ['Nasya', 'Raktamokshana']),
   },
 ];
