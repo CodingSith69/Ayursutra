@@ -39,7 +39,13 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const storedPatients = localStorage.getItem('patients');
       const storedCentres = localStorage.getItem('practitionerCentres');
       
-      setPatients(storedPatients ? JSON.parse(storedPatients) : initialPatients);
+      const patientsToLoad = storedPatients ? JSON.parse(storedPatients) : initialPatients;
+      if (patientsToLoad.length === 0 && initialPatients.length > 0) {
+        setPatients(initialPatients);
+      } else {
+        setPatients(patientsToLoad);
+      }
+      
       setPractitionerCentres(storedCentres ? JSON.parse(storedCentres) : []);
       
       setLoading(false);
@@ -113,12 +119,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const getPatientByLogin = (loginId: string) => {
-    // In a real app, you'd also check the password hash
     return patients.find(p => p.loginId === loginId);
   }
 
   const getPractitionerCentreByLogin = (loginId: string) => {
-    // In a real app, you'd also check the password hash
     return practitionerCentres.find(p => p.loginId === loginId);
   }
 
