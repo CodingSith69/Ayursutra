@@ -25,29 +25,26 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const patientsCollectionRef = collection(db, 'patients');
 
-    const seedDatabase = async () => {
-      try {
-        const snapshot = await getDocs(patientsCollectionRef);
-        if (snapshot.empty) {
-          console.log("Seeding database with initial patients...");
+    const unsubscribe = onSnapshot(patientsCollectionRef, async (snapshot) => {
+      if (snapshot.empty) {
+        console.log("Seeding database with initial patients...");
+        try {
           const batch = writeBatch(db);
           initialPatients.forEach(patient => {
             const patientDocRef = doc(db, 'patients', patient.id.toString());
             batch.set(patientDocRef, patient);
           });
           await batch.commit();
+          // After seeding, the snapshot listener will be re-triggered with the new data.
+        } catch (error) {
+           console.error("Error seeding database: ", error);
+           setLoading(false);
         }
-      } catch (error) {
-        console.error("Error seeding database: ", error);
+      } else {
+        const patientsData = snapshot.docs.map(doc => ({ id: Number(doc.id), ...doc.data() } as Patient));
+        setPatients(patientsData.sort((a, b) => a.id - b.id));
+        setLoading(false);
       }
-    };
-    
-    seedDatabase();
-
-    const unsubscribe = onSnapshot(patientsCollectionRef, (snapshot) => {
-      const patientsData = snapshot.docs.map(doc => ({ id: Number(doc.id), ...doc.data() } as Patient));
-      setPatients(patientsData.sort((a, b) => a.id - b.id));
-      setLoading(false);
     }, (error) => {
       console.error("Error fetching patients: ", error);
       setLoading(false);
