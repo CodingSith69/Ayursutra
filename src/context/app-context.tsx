@@ -39,13 +39,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const storedPatients = localStorage.getItem('patients');
       const storedCentres = localStorage.getItem('practitionerCentres');
       
-      const patientsToLoad = storedPatients ? JSON.parse(storedPatients) : initialPatients;
-      if (patientsToLoad.length === 0 && initialPatients.length > 0) {
-        setPatients(initialPatients);
-      } else {
-        setPatients(patientsToLoad);
-      }
-      
+      setPatients(storedPatients ? JSON.parse(storedPatients) : initialPatients);
       setPractitionerCentres(storedCentres ? JSON.parse(storedCentres) : []);
       
       setLoading(false);

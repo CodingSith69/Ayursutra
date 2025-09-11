@@ -1,4 +1,4 @@
-'use client';
+'use client'
 
 import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   loginId: z.string().min(1, 'Login ID is required'),
-  password: z.string().optional(), // Password is now optional
+  password: z.string().min(1, 'Password is required'),
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
@@ -49,21 +49,21 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
   function onSubmit(values: LoginFormValues) {
     if (role === 'Patient') {
       const patient = getPatientByLogin(values.loginId);
-      // Bypassing password check entirely.
+      // This is a mock authentication. In a real app, you'd check the password.
       if (patient) {
         toast({ title: 'Login Successful', description: `Welcome back, ${patient.name}!` });
         router.push(`/patient/${patient.id}`);
       } else {
-        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID.' });
+        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
       }
     } else {
       const practitioner = getPractitionerCentreByLogin(values.loginId);
-       // Bypassing password check entirely.
+       // This is a mock authentication.
        if (practitioner) {
         toast({ title: 'Login Successful', description: `Welcome back, ${practitioner.centreName}!` });
         router.push('/practitioner');
       } else {
-        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID.' });
+        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
       }
     }
   }
@@ -91,7 +91,7 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input type="password" placeholder="Password is not required for now" {...field} />
+                <Input type="password" placeholder="Enter your password" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -137,7 +137,7 @@ export default function LoginPage() {
                 <CardDescription>
                   Access your dashboard and manage patients.
                 </CardDescription>
-              </Header>
+              </CardHeader>
               <CardContent>
                 <LoginForm role="Practitioner" />
               </CardContent>

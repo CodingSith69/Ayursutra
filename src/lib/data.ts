@@ -30,9 +30,11 @@ export const allStages: Omit<TherapyStage, 'status' | 'scheduledDate'>[] = [
 ];
 
 function createPatientStages(statuses: TherapyStageStatus[], therapyPlan: string[]): TherapyStage[] {
-  return allStages
-    .filter(stage => therapyPlan.includes(stage.name))
-    .map((stage, index) => ({
+  const therapyStages = therapyPlan
+    .map(planName => allStages.find(stage => stage.name === planName))
+    .filter((stage): stage is Omit<TherapyStage, 'status' | 'scheduledDate'> => !!stage);
+  
+  return therapyStages.map((stage, index) => ({
     ...stage,
     status: statuses[index] || 'Pending',
     scheduledDate: new Date(new Date().setDate(new Date().getDate() + index * 3)).toISOString().split('T')[0],
