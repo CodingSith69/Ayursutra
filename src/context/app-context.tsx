@@ -1,9 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { initialPatients, Patient, TherapyStageStatus, TherapyStage } from '@/lib/data';
+import { initialPatients, Patient, TherapyStageStatus } from '@/lib/data';
 import { db } from '@/lib/firebase';
-import { collection, doc, getDocs, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDocs, onSnapshot, runTransaction, setDoc, writeBatch } from 'firebase/firestore';
 
 interface AppContextType {
   patients: Patient[];
@@ -23,20 +23,20 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const patientsCollectionRef = collection(db, 'patients');
+
     const seedDatabase = async () => {
       try {
-        await runTransaction(db, async (transaction) => {
-          const patientsCollectionRef = collection(db, 'patients');
-          const snapshot = await getDocs(patientsCollectionRef);
-          
-          if (snapshot.empty) {
-            console.log("Seeding database with initial patients...");
-            initialPatients.forEach(patient => {
-              const patientDocRef = doc(db, 'patients', patient.id.toString());
-              transaction.set(patientDocRef, patient);
-            });
-          }
-        });
+        const snapshot = await getDocs(patientsCollectionRef);
+        if (snapshot.empty) {
+          console.log("Seeding database with initial patients...");
+          const batch = writeBatch(db);
+          initialPatients.forEach(patient => {
+            const patientDocRef = doc(db, 'patients', patient.id.toString());
+            batch.set(patientDocRef, patient);
+          });
+          await batch.commit();
+        }
       } catch (error) {
         console.error("Error seeding database: ", error);
       }
@@ -44,7 +44,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     
     seedDatabase();
 
-    const patientsCollectionRef = collection(db, 'patients');
     const unsubscribe = onSnapshot(patientsCollectionRef, (snapshot) => {
       const patientsData = snapshot.docs.map(doc => ({ id: Number(doc.id), ...doc.data() } as Patient));
       setPatients(patientsData.sort((a, b) => a.id - b.id));
@@ -60,7 +59,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const updatePatientStage = async (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => {
     try {
         await runTransaction(db, async (transaction) => {
-            // If setting a stage to 'In-Progress', ensure no other stage is 'In-Progress'
+            // If setting a stage to 'In-Progress', ensure no other stage is 'In-Progress' for any patient
             if (newStatus === 'In-Progress') {
                 const patientsCollectionRef = collection(db, 'patients');
                 const querySnapshot = await getDocs(patientsCollectionRef);
@@ -69,8 +68,8 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
                     const needsUpdate = patientData.stages.some(s => s.status === 'In-Progress');
                     if (needsUpdate) {
                         const updatedStages = patientData.stages.map(s => s.status === 'In-Progress' ? { ...s, status: 'Pending' } : s);
-                        const patientDocRef = doc(db, 'patients', patientDoc.id);
-                        transaction.update(patientDocRef, { stages: updatedStages });
+                        const currentPatientDocRef = doc(db, 'patients', patientDoc.id.toString());
+                        transaction.update(currentPatientDocRef, { stages: updatedStages });
                     }
                 });
             }
