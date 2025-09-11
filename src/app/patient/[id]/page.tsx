@@ -3,12 +3,13 @@
 import { useParams } from 'next/navigation';
 import { useAppContext } from '@/context/app-context';
 import { PatientProgressTracker } from '@/components/patient-progress-tracker';
+import { PatientQueue } from '@/components/patient-queue';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { User, Calendar, Activity } from 'lucide-react';
 
 export default function PatientPage() {
   const params = useParams();
-  const { getPatientById } = useAppContext();
+  const { patients, getPatientById } = useAppContext();
   const patientId = Number(params.id);
   const patient = getPatientById(patientId);
 
@@ -22,29 +23,35 @@ export default function PatientPage() {
       </div>
     );
   }
+  
+  const otherPatients = patients.filter(p => p.id !== patientId);
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <Card className="max-w-4xl mx-auto shadow-xl">
-        <CardHeader className="text-center bg-muted/50 rounded-t-lg p-8">
-          <Activity className="h-12 w-12 text-primary mx-auto mb-4" />
-          <CardTitle className="text-3xl font-bold font-headline">Your Wellness Journey</CardTitle>
-          <CardDescription className="text-lg">Real-time tracking of your Panchakarma therapy</CardDescription>
-        </CardHeader>
-        <CardContent className="p-6 md:p-10">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-4 bg-background rounded-lg border">
-                <div className="flex items-center gap-3">
-                    <User className="w-5 h-5 text-primary"/>
-                    <span className="font-semibold">{patient.name}</span>
-                </div>
-                <div className="flex items-center gap-3 text-muted-foreground">
-                    <Calendar className="w-5 h-5"/>
-                    <span>Start Date: {new Date(patient.therapyStartDate).toLocaleDateString()}</span>
-                </div>
-            </div>
-          <PatientProgressTracker stages={patient.stages} />
-        </CardContent>
-      </Card>
+      <div className="grid lg:grid-cols-3 gap-8 items-start">
+        <Card className="lg:col-span-2 shadow-xl">
+          <CardHeader className="text-center bg-muted/50 rounded-t-lg p-8">
+            <Activity className="h-12 w-12 text-primary mx-auto mb-4" />
+            <CardTitle className="text-3xl font-bold font-headline">Your Wellness Journey</CardTitle>
+            <CardDescription className="text-lg">Real-time tracking of your Panchakarma therapy</CardDescription>
+          </CardHeader>
+          <CardContent className="p-6 md:p-10">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-4 bg-background rounded-lg border">
+                  <div className="flex items-center gap-3">
+                      <User className="w-5 h-5 text-primary"/>
+                      <span className="font-semibold">{patient.name}</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-muted-foreground">
+                      <Calendar className="w-5 h-5"/>
+                      <span>Start Date: {new Date(patient.therapyStartDate).toLocaleDateString()}</span>
+                  </div>
+              </div>
+            <PatientProgressTracker stages={patient.stages} />
+          </CardContent>
+        </Card>
+        
+        <PatientQueue allPatients={patients} currentPatientId={patientId} />
+      </div>
     </div>
   );
 }

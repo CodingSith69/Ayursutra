@@ -8,9 +8,13 @@ interface AppContextType {
   updatePatientStage: (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => void;
   getPatientById: (id: number) => Patient | undefined;
   addPatient: (patientData: Omit<Patient, 'id' | 'practitioner'>) => void;
+  getEstimatedWaitTime: (patientId: number) => number;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
+
+// Average time in minutes for each therapy stage
+const STAGE_DURATION = 90; 
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [patients, setPatients] = useState<Patient[]>(initialPatients);
@@ -23,6 +27,14 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           const currentStage = updatedStages[stageIndex];
           
           if (currentStage) {
+            // Logic to ensure only one stage is 'In-Progress' at a time for a patient
+            if (newStatus === 'In-Progress') {
+              for (let i = 0; i < updatedStages.length; i++) {
+                if (updatedStages[i].status === 'In-Progress') {
+                  updatedStages[i].status = 'Pending';
+                }
+              }
+            }
             updatedStages[stageIndex] = { ...currentStage, status: newStatus };
           }
           
@@ -49,8 +61,26 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
+  const getEstimatedWaitTime = (patientId: number) => {
+    const currentPatient = getPatientById(patientId);
+    if (!currentPatient) return 0;
+
+    const nextPendingStageIndex = currentPatient.stages.findIndex(
+      (s) => s.status === 'Pending'
+    );
+
+    if (nextPendingStageIndex === -1) return 0; // No pending stages
+
+    const patientsInProgress = patients.filter((p) =>
+      p.stages.some((s) => s.status === 'In-Progress')
+    );
+
+    // Simple estimation: number of patients in progress * average stage duration
+    return patientsInProgress.length * STAGE_DURATION;
+  };
+
   return (
-    <AppContext.Provider value={{ patients, updatePatientStage, getPatientById, addPatient }}>
+    <AppContext.Provider value={{ patients, updatePatientStage, getPatientById, addPatient, getEstimatedWaitTime }}>
       {children}
     </AppContext.Provider>
   );
