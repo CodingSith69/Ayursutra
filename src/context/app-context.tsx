@@ -23,6 +23,8 @@ interface AppContextType {
   getPatientByLogin: (loginId: string) => Patient | undefined;
   getPractitionerCentreByLogin: (loginId: string) => PractitionerCentre | undefined;
   getEstimatedWaitTime: (patientId: number) => number;
+  assignCentreToPatient: (patientId: number, centreId: string) => Promise<void>;
+  getPatientsByCentre: (centreId: string) => Patient[];
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -46,8 +48,6 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    // Note: In a real app, you'd likely not use localStorage for this, 
-    // but it's here for demonstration if we remove the "fresh start" logic.
     if (!loading) {
       localStorage.setItem('patients', JSON.stringify(patients));
       localStorage.setItem('practitionerCentres', JSON.stringify(practitionerCentres));
@@ -77,7 +77,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       id: newId,
       name: patientData.fullName,
       loginId: patientData.loginId,
-      practitioner: 'Default Practitioner',
+      practitioner: 'Default Practitioner', // This might need updating based on new logic
       therapyStartDate: new Date().toISOString().split('T')[0],
       stages: allStages.map(stage => ({ ...stage, status: 'Pending', scheduledDate: new Date().toISOString().split('T')[0]}))
     };
@@ -91,7 +91,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       id: newId,
       name: patientData.name,
       loginId: `user${newId}`,
-      practitioner: 'Assigned Practitioner',
+      practitioner: 'Assigned Practitioner', // This might need updating based on new logic
       therapyStartDate: patientData.therapyStartDate,
       stages: patientData.stages,
      };
@@ -100,11 +100,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const addPractitionerCentre = async (centreData: PractitionerCentre) => {
-    const newId = `C${(practitionerCentres.length + 1).toString().padStart(3, '0')}`;
-    const newCentre: PractitionerCentre = {
-      ...centreData,
-      centreId: newId,
-    };
+    const newCentre: PractitionerCentre = { ...centreData };
     setPractitionerCentres(prevCentres => [...prevCentres, newCentre]);
     return newCentre;
   }
@@ -117,22 +113,26 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     return practitionerCentres.find(p => p.loginId === loginId);
   }
 
+  const getPatientsByCentre = (centreId: string) => {
+    return patients.filter(p => p.centreId === centreId);
+  }
 
   const getEstimatedWaitTime = (patientId: number) => {
     const currentPatient = getPatientById(patientId);
-    if (!currentPatient) return 0;
+    if (!currentPatient || !currentPatient.centreId) return 0;
 
     const isPatientInProgress = currentPatient.stages.some(s => s.status === 'In-Progress');
     if (isPatientInProgress) return 0;
+    
+    const centrePatients = getPatientsByCentre(currentPatient.centreId);
 
-    const patientsInProgress = patients.filter((p) =>
+    const patientsInProgress = centrePatients.filter((p) =>
       p.stages.some((s) => s.status === 'In-Progress')
     );
 
-    let waitTime = 0;
-    waitTime += patientsInProgress.length * STAGE_DURATION;
+    let waitTime = patientsInProgress.length * STAGE_DURATION;
 
-    const waitingPatientsAhead = patients.filter(p => 
+    const waitingPatientsAhead = centrePatients.filter(p => 
         p.id < patientId && 
         p.stages.some(s => s.status === 'Pending') &&
         !p.stages.some(s => s.status === 'In-Progress') &&
@@ -144,9 +144,19 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     return waitTime;
   };
 
+  const assignCentreToPatient = async (patientId: number, centreId: string) => {
+    setPatients(prevPatients => 
+      prevPatients.map(p => 
+        p.id === patientId 
+          ? { ...p, centreId: centreId }
+          : p
+      )
+    );
+  };
+
 
   return (
-    <AppContext.Provider value={{ patients, practitionerCentres, loading, updatePatientStage, getPatientById, addPatient, onboardPatient, addPractitionerCentre, getPatientByLogin, getPractitionerCentreByLogin, getEstimatedWaitTime }}>
+    <AppContext.Provider value={{ patients, practitionerCentres, loading, updatePatientStage, getPatientById, addPatient, onboardPatient, addPractitionerCentre, getPatientByLogin, getPractitionerCentreByLogin, getEstimatedWaitTime, assignCentreToPatient, getPatientsByCentre }}>
       {children}
     </AppContext.Provider>
   );

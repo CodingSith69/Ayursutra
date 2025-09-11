@@ -6,18 +6,44 @@ import { PractitionerPatientCard } from '@/components/practitioner-patient-card'
 import { UserCheck, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { PractitionerCentre } from '@/lib/types';
+import { Patient } from '@/lib/data';
 
 export default function PractitionerPage() {
-  const { patients, loading } = useAppContext();
+  const { getPractitionerCentreByLogin, getPatientsByCentre, loading } = useAppContext();
+  const searchParams = useSearchParams();
+  // This is a mock: in a real app, you'd get the logged-in user from auth state.
+  // For now, we'll assume a practitioner is logged in. A more robust solution
+  // might pass a loginId via search params for this demo.
+  const loggedInPractitionerId = "priya"; // Example practitioner
+  
+  const [centre, setCentre] = useState<PractitionerCentre | undefined>();
+  const [centrePatients, setCentrePatients] = useState<Patient[]>([]);
+
+  useEffect(() => {
+    // A real app would have practitioner auth state. We'll use a default.
+    const practitioner = getPractitionerCentreByLogin(loggedInPractitionerId);
+    if (practitioner) {
+      setCentre(practitioner);
+      const patients = getPatientsByCentre(practitioner.centreId);
+      setCentrePatients(patients);
+    }
+  }, [getPractitionerCentreByLogin, getPatientsByCentre, loggedInPractitionerId]);
+
 
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex items-center justify-between gap-3 mb-8">
         <div className="flex items-center gap-3">
           <UserCheck className="h-8 w-8 text-primary" />
-          <h1 className="text-3xl font-bold font-headline">
-            Practitioner Dashboard
-          </h1>
+          <div>
+            <h1 className="text-3xl font-bold font-headline">
+              Practitioner Dashboard
+            </h1>
+            {centre && <p className="text-muted-foreground">{centre.centreName}</p>}
+          </div>
         </div>
         <Button asChild>
           <Link href="/practitioner/onboard">
@@ -29,19 +55,19 @@ export default function PractitionerPage() {
 
       {loading ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {[...Array(2)].map((_, i) => (
+          {[...Array(4)].map((_, i) => (
             <CardSkeleton key={i} />
           ))}
         </div>
-      ) : patients.length > 0 ? (
+      ) : centrePatients.length > 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {patients.map(patient => (
+          {centrePatients.map(patient => (
             <PractitionerPatientCard key={patient.id} patient={patient} />
           ))}
         </div>
       ) : (
         <div className="text-center py-12 text-muted-foreground">
-          <p>No patients found. Click "Onboard New Patient" to get started.</p>
+          <p>No patients found for your centre. Click "Onboard New Patient" to get started.</p>
         </div>
       )}
     </div>

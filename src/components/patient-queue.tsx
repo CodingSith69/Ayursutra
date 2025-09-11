@@ -24,14 +24,17 @@ const statusDisplay: {
 };
 
 export function PatientQueue({ allPatients, currentPatientId }: PatientQueueProps) {
-  const { getEstimatedWaitTime } = useAppContext();
+  const { getEstimatedWaitTime, getPatientById, getPatientsByCentre } = useAppContext();
+  const currentPatient = getPatientById(currentPatientId);
+  if (!currentPatient || !currentPatient.centreId) return null;
+
   const estimatedWaitTime = getEstimatedWaitTime(currentPatientId);
-  const currentPatient = allPatients.find(p => p.id === currentPatientId);
+  const centrePatients = getPatientsByCentre(currentPatient.centreId);
 
   const isPatientWaiting = currentPatient?.stages.some(s => s.status === 'Pending');
 
-  const patientsInProgress = allPatients.filter(p => p.stages.some(s => s.status === 'In-Progress'));
-  const waitingPatients = allPatients.filter(p => !patientsInProgress.includes(p) && p.stages.some(s => s.status === 'Pending') && p.id !== currentPatientId);
+  const patientsInProgress = centrePatients.filter(p => p.stages.some(s => s.status === 'In-Progress'));
+  const waitingPatients = centrePatients.filter(p => !patientsInProgress.includes(p) && p.stages.some(s => s.status === 'Pending') && p.id !== currentPatientId);
 
   return (
     <Card className="shadow-xl">
@@ -40,7 +43,7 @@ export function PatientQueue({ allPatients, currentPatientId }: PatientQueueProp
           <Clock className="text-primary" />
           Live Queue
         </CardTitle>
-        <CardDescription>Status of patients currently in therapy.</CardDescription>
+        <CardDescription>Status of patients at your assigned centre.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {isPatientWaiting && (

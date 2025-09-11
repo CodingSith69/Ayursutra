@@ -3,16 +3,18 @@ import type { TherapyStage } from './data';
 
 // Schema for a single practitioner within a centre
 export const practitionerSchema = z.object({
+  practitionerId: z.string().optional(),
   name: z.string().min(2, 'Name is required'),
   qualification: z.string().min(2, 'Qualification is required'),
   specialization: z.string(),
   experienceYears: z.number().min(0),
   capacityPerDay: z.number().min(1),
+  availableSlots: z.array(z.string()).optional(),
 });
 
 // Schema for the entire practitioner centre
 export const practitionerCentreSchema = z.object({
-  centreId: z.string().optional(), // Will be assigned on creation
+  centreId: z.string(),
   centreName: z.string().min(3, 'Centre name is required'),
   registrationNumber: z.string().optional(),
   type: z.enum(['Clinic', 'Wellness Centre', 'Hospital', 'Independent Practitioner']),
@@ -30,7 +32,7 @@ export const practitionerCentreSchema = z.object({
   averageSessionDuration: z.number().min(1, 'Session duration must be positive'),
   costPerSession: z.number().min(0).optional(),
   loginId: z.string().min(3, 'Login ID must be at least 3 characters'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
+  password: z.string().min(6, 'Password must be at least 6 characters').optional(), // Made optional for mock data
   role: z.literal('practitioner').default('practitioner'),
 });
 
