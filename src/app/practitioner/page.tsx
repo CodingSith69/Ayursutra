@@ -5,10 +5,9 @@ import { useAppContext } from '@/context/app-context';
 import { PractitionerPatientCard } from '@/components/practitioner-patient-card';
 import { UserCheck, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export default function PractitionerPage() {
-  const { patients, loading } = useAppContext();
+  const { patients } = useAppContext();
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -27,12 +26,7 @@ export default function PractitionerPage() {
         </Button>
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <Skeleton className="h-96 w-full" />
-          <Skeleton className="h-96 w-full" />
-        </div>
-      ) : patients.length > 0 ? (
+      {patients.length > 0 ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {patients.map(patient => (
             <PractitionerPatientCard key={patient.id} patient={patient} />

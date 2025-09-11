@@ -10,20 +10,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function PatientPage() {
   const params = useParams();
-  const { patients, getPatientById, loading } = useAppContext();
+  const { patients, getPatientById } = useAppContext();
   const patientId = Number(params.id);
   const patient = getPatientById(patientId);
-
-  if (loading) {
-    return (
-        <div className="container mx-auto px-4 py-8">
-          <div className="grid lg:grid-cols-3 gap-8 items-start">
-            <Skeleton className="lg:col-span-2 h-[500px]" />
-            <Skeleton className="h-[500px]" />
-          </div>
-        </div>
-    );
-  }
 
   if (!patient) {
     return (

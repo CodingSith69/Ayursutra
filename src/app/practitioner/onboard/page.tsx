@@ -65,27 +65,18 @@ export default function OnboardPatientPage() {
         scheduledDate: values.therapyStartDate, 
       }));
 
-    try {
-      await addPatient({
-        name: values.name,
-        therapyStartDate: values.therapyStartDate,
-        stages: newPatientStages,
-      });
+    await addPatient({
+      name: values.name,
+      therapyStartDate: values.therapyStartDate,
+      stages: newPatientStages,
+    });
 
-      toast({
-        title: 'Patient Onboarded',
-        description: `${values.name} has been successfully added.`,
-      });
+    toast({
+      title: 'Patient Onboarded',
+      description: `${values.name} has been successfully added.`,
+    });
 
-      router.push('/practitioner');
-    } catch (error) {
-       console.error("Failed to add patient:", error);
-       toast({
-        title: 'Onboarding Failed',
-        description: 'Could not add the new patient. Please try again.',
-        variant: 'destructive',
-      });
-    }
+    router.push('/practitioner');
   }
 
   return (
@@ -189,8 +180,8 @@ export default function OnboardPatientPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'Adding Patient...' : 'Add Patient'}
+              <Button type="submit" size="lg" className="w-full">
+                Add Patient
               </Button>
             </form>
           </Form>
