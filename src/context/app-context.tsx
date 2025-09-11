@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { initialPatients, Patient, TherapyStageStatus, allStages, TherapyStage } from '@/lib/data';
+import { initialPractitionerCentres } from '@/lib/practitioner-data';
 import type { PatientWithDetails, PractitionerCentre } from '@/lib/types';
 
 type OnboardPatientData = {
@@ -36,31 +37,22 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     // Simulate fetching data
     setTimeout(() => {
-      // Always start with fresh data from data.ts to avoid stale localStorage issues
+      // Always start with fresh data to avoid stale localStorage issues
       setPatients(initialPatients);
-      
-      const storedCentres = localStorage.getItem('practitionerCentres');
-      if (storedCentres) {
-        setPractitionerCentres(JSON.parse(storedCentres));
-      } else {
-        setPractitionerCentres([]);
-      }
+      setPractitionerCentres(initialPractitionerCentres);
       
       setLoading(false);
     }, 500);
   }, []);
 
   useEffect(() => {
+    // Note: In a real app, you'd likely not use localStorage for this, 
+    // but it's here for demonstration if we remove the "fresh start" logic.
     if (!loading) {
       localStorage.setItem('patients', JSON.stringify(patients));
-    }
-  }, [patients, loading]);
-
-  useEffect(() => {
-    if (!loading) {
       localStorage.setItem('practitionerCentres', JSON.stringify(practitionerCentres));
     }
-  }, [practitionerCentres, loading]);
+  }, [patients, practitionerCentres, loading]);
 
   const updatePatientStage = async (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => {
     setPatients(prevPatients => 
