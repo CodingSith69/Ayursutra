@@ -1,15 +1,14 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { initialPatients, Patient, TherapyStageStatus } from '@/lib/data';
-import type { PanchakarmaCentre } from '@/lib/centres';
 
 interface AppContextType {
   patients: Patient[];
   loading: boolean;
   updatePatientStage: (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => Promise<void>;
   getPatientById: (id: number) => Patient | undefined;
-  addPatient: (patientData: Omit<Patient, 'id' | 'practitioner'> & { centre?: PanchakarmaCentre }) => Promise<Patient>;
+  addPatient: (patientData: Omit<Patient, 'id'>) => Promise<Patient>;
   getEstimatedWaitTime: (patientId: number) => number;
 }
 
@@ -18,41 +17,56 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 const STAGE_DURATION = 90;
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [patients, setPatients] = useState<Patient[]>(initialPatients);
-  const [loading, setLoading] = useState(false);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate fetching data
+    setTimeout(() => {
+      setPatients(initialPatients);
+      setLoading(false);
+    }, 1000);
+  }, []);
 
   const updatePatientStage = async (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => {
-    setPatients(prevPatients =>
-      prevPatients.map(p => {
-        if (p.id === patientId) {
-          // If setting a stage to 'In-Progress', reset any other 'In-Progress' stage in the system to 'Pending'
-          if (newStatus === 'In-Progress') {
-            prevPatients.forEach(patientToReset => {
-              patientToReset.stages.forEach(stage => {
-                if (stage.status === 'In-Progress') {
-                  stage.status = 'Pending';
-                }
-              });
-            });
+    setPatients(prevPatients => {
+      // Create a deep copy of the patients array to ensure we don't mutate state directly
+      const newPatients = JSON.parse(JSON.stringify(prevPatients));
+      
+      const patientToUpdate = newPatients.find((p: Patient) => p.id === patientId);
+  
+      if (newStatus === 'In-Progress') {
+        // Find if any other patient has a stage in progress
+        const otherPatientInProgress = newPatients.find(
+          (p: Patient) => p.id !== patientId && p.stages.some(s => s.status === 'In-Progress')
+        );
+        // If so, set that stage to 'Pending'
+        if (otherPatientInProgress) {
+          const stageToReset = otherPatientInProgress.stages.find(
+            (s: { status: string; }) => s.status === 'In-Progress'
+          );
+          if (stageToReset) {
+            stageToReset.status = 'Pending';
           }
-          const updatedStages = [...p.stages];
-          updatedStages[stageIndex].status = newStatus;
-          return { ...p, stages: updatedStages };
         }
-        return p;
-      })
-    );
+      }
+      
+      if (patientToUpdate) {
+        patientToUpdate.stages[stageIndex].status = newStatus;
+      }
+      
+      return newPatients;
+    });
   };
   
   const getPatientById = (id: number) => {
     return patients.find(patient => patient.id === id);
   }
 
-  const addPatient = async (patientData: Omit<Patient, 'id' | 'practitioner'> & { centre?: PanchakarmaCentre }) => {
+  const addPatient = async (patientData: Omit<Patient, 'id'>) => {
     const newId = patients.length > 0 ? Math.max(...patients.map(p => p.id)) + 1 : 1;
     const newPatient: Patient = {
       id: newId,
-      practitioner: patientData.centre?.practitioners[0]?.name || 'N/A',
       ...patientData
     };
     setPatients(prevPatients => [...prevPatients, newPatient]);
@@ -90,6 +104,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     return waitTime;
   };
+
 
   return (
     <AppContext.Provider value={{ patients, loading, updatePatientStage, getPatientById, addPatient, getEstimatedWaitTime }}>
