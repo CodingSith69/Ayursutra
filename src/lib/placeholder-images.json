@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "landing-hero",
+      "description": "A serene wellness scene with a person meditating.",
+      "imageUrl": "https://picsum.photos/seed/pancha/600/400",
+      "imageHint": "wellness meditation"
+    }
+  ]
 }
