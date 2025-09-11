@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { collection, onSnapshot, doc, updateDoc, addDoc, getDoc, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot, doc, updateDoc, addDoc, getDoc, writeBatch, runTransaction, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { initialPatients, Patient, TherapyStageStatus, TherapyStage, allStages } from '@/lib/data';
 
@@ -19,23 +19,25 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 const STAGE_DURATION = 90;
 
 async function seedInitialData() {
-  const patientsRef = collection(db, 'patients');
-  // Use a transaction or batch to ensure all or nothing
-  const batch = writeBatch(db);
-  let hasData = false;
-  for(const patient of initialPatients) {
-    const patientDocRef = doc(db, 'patients', String(patient.id));
-    const docSnap = await getDoc(patientDocRef);
-    if (docSnap.exists()) {
-      hasData = true;
-      break;
-    }
-    batch.set(patientDocRef, patient);
-  }
+  try {
+    await runTransaction(db, async (transaction) => {
+      const patient1DocRef = doc(db, 'patients', '1');
+      const patient1Doc = await transaction.get(patient1DocRef);
 
-  if (!hasData) {
-    await batch.commit();
-    console.log('Initial patient data seeded.');
+      if (patient1Doc.exists()) {
+        console.log('Initial data already exists. Skipping seed.');
+        return;
+      }
+      
+      console.log('Seeding initial patient data...');
+      for (const patient of initialPatients) {
+        const patientDocRef = doc(db, 'patients', String(patient.id));
+        transaction.set(patientDocRef, patient);
+      }
+    });
+    console.log('Initial data check/seed complete.');
+  } catch (error) {
+    console.error("Error seeding initial data: ", error);
   }
 }
 
@@ -45,17 +47,28 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    seedInitialData();
-    const unsub = onSnapshot(collection(db, 'patients'), (snapshot) => {
-      const patientsFromDb: Patient[] = [];
-      snapshot.forEach((doc) => {
-        patientsFromDb.push({ id: Number(doc.id), ...doc.data() } as Patient);
+    const performSeedingAndSubscribe = async () => {
+      await seedInitialData();
+      const unsub = onSnapshot(collection(db, 'patients'), (snapshot) => {
+        const patientsFromDb: Patient[] = [];
+        snapshot.forEach((doc) => {
+          patientsFromDb.push({ id: Number(doc.id), ...doc.data() } as Patient);
+        });
+        setPatients(patientsFromDb.sort((a,b)=>a.id - b.id));
+        setLoading(false);
       });
-      setPatients(patientsFromDb.sort((a,b)=>a.id - b.id));
-      setLoading(false);
-    });
+      return unsub;
+    };
 
-    return () => unsub();
+    const unsubscribePromise = performSeedingAndSubscribe();
+
+    return () => {
+      unsubscribePromise.then(unsub => {
+        if (unsub) {
+          unsub();
+        }
+      });
+    };
   }, []);
 
   const updatePatientStage = async (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => {
@@ -68,10 +81,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
           
       if (currentStage) {
         if (newStatus === 'In-Progress') {
-          for (let i = 0; i < updatedStages.length; i++) {
-            if (updatedStages[i].status === 'In-Progress') {
-              updatedStages[i].status = 'Pending';
-            }
+          // If another stage is already in progress for this patient, set it to pending.
+          const currentlyInProgressIndex = updatedStages.findIndex(s => s.status === 'In-Progress');
+          if (currentlyInProgressIndex > -1 && currentlyInProgressIndex !== stageIndex) {
+            updatedStages[currentlyInProgressIndex].status = 'Pending';
           }
         }
         updatedStages[stageIndex] = { ...currentStage, status: newStatus };
@@ -87,12 +100,12 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
   const addPatient = async (patientData: Omit<Patient, 'id' | 'practitioner'>) => {
     const newId = patients.length > 0 ? Math.max(...patients.map(p => p.id)) + 1 : 1;
-    const newPatient: Patient = {
-      id: newId,
+    const newPatient: Omit<Patient, 'id'> = {
       practitioner: 'Dr. Vasant Lad',
       ...patientData,
     };
-    await addDoc(collection(db, 'patients'), newPatient);
+    const patientDocRef = doc(db, 'patients', String(newId));
+    await setDoc(patientDocRef, newPatient);
   };
 
   const getEstimatedWaitTime = (patientId: number) => {
@@ -105,11 +118,27 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
     if (nextPendingStageIndex === -1) return 0;
 
+    // Estimated time is based on all patients currently "In-Progress", not just this one
     const patientsInProgress = patients.filter((p) =>
       p.stages.some((s) => s.status === 'In-Progress')
     );
 
-    return patientsInProgress.length * STAGE_DURATION;
+    let waitTime = 0;
+    // Add duration for patients currently in progress
+    waitTime += patientsInProgress.length * STAGE_DURATION;
+
+    // Add duration for patients ahead in the queue
+    const waitingPatientsAhead = patients.filter(p => 
+        p.id < patientId && 
+        p.stages.some(s => s.status === 'Pending') &&
+        !patientsInProgress.some(inProgressPatient => inProgressPatient.id === p.id)
+    );
+    
+    // This is a simplification. A real-world scenario would be much more complex.
+    // It assumes one pending stage per patient waiting ahead.
+    waitTime += waitingPatientsAhead.length * STAGE_DURATION;
+
+    return waitTime;
   };
 
   return (
