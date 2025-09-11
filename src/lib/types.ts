@@ -50,7 +50,7 @@ export const patientSchema = z.object({
   patientHistory: z.string().optional(),
   presentComplaints: z.string().min(1, { message: "Reason for therapy is required." }),
   allergies: z.string().optional(),
-  currentMedications: z_string().optional(),
+  currentMedications: z.string().optional(),
   doctorAssigned: z.string().optional(),
   therapyPlan: z.array(z.any()).optional(),
   sessionHistory: z.array(z.any()).optional(),
