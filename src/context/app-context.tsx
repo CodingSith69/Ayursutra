@@ -2,13 +2,14 @@
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { initialPatients, Patient, TherapyStageStatus } from '@/lib/data';
+import type { PanchakarmaCentre } from '@/lib/centres';
 
 interface AppContextType {
   patients: Patient[];
   loading: boolean;
   updatePatientStage: (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => Promise<void>;
   getPatientById: (id: number) => Patient | undefined;
-  addPatient: (patientData: Omit<Patient, 'id' | 'practitioner'>) => Promise<void>;
+  addPatient: (patientData: Omit<Patient, 'id' | 'practitioner'> & { centre?: PanchakarmaCentre }) => Promise<Patient>;
   getEstimatedWaitTime: (patientId: number) => number;
 }
 
@@ -47,16 +48,15 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     return patients.find(patient => patient.id === id);
   }
 
-  const addPatient = async (patientData: Omit<Patient, 'id' | 'practitioner'>) => {
-    setPatients(prevPatients => {
-      const newId = prevPatients.length > 0 ? Math.max(...prevPatients.map(p => p.id)) + 1 : 1;
-      const newPatient: Patient = {
-        id: newId,
-        practitioner: 'Dr. Vasant Lad',
-        ...patientData
-      };
-      return [...prevPatients, newPatient];
-    });
+  const addPatient = async (patientData: Omit<Patient, 'id' | 'practitioner'> & { centre?: PanchakarmaCentre }) => {
+    const newId = patients.length > 0 ? Math.max(...patients.map(p => p.id)) + 1 : 1;
+    const newPatient: Patient = {
+      id: newId,
+      practitioner: patientData.centre?.practitioners[0]?.name || 'N/A',
+      ...patientData
+    };
+    setPatients(prevPatients => [...prevPatients, newPatient]);
+    return newPatient;
   };
 
   const getEstimatedWaitTime = (patientId: number) => {
