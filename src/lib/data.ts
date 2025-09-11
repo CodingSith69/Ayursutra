@@ -1,4 +1,4 @@
-import { Brain, ArrowDownCircle, Feather, HeartPulse, Recycle, Spa, Spray, Droplets, Leaf } from 'lucide-react';
+import { Brain, ArrowDownCircle, Feather, HeartPulse, Recycle, Waves, ShowerHead, Droplets, Leaf } from 'lucide-react';
 
 export type TherapyStageStatus = 'Pending' | 'In-Progress' | 'Completed';
 
@@ -27,8 +27,8 @@ export const allStages: Omit<TherapyStage, 'status' | 'scheduledDate'>[] = [
   { name: 'Basti', description: 'Enema Therapy', icon: Recycle },
   { name: 'Nasya', description: 'Nasal Administration', icon: Brain },
   { name: 'Raktamokshana', description: 'Blood Purification', icon: HeartPulse },
-  { name: 'Shirodhara', description: 'Forehead Oil Flow', icon: Spa },
-  { name: 'Abhyanga', description: 'Full Body Massage', icon: Spray },
+  { name: 'Shirodhara', description: 'Forehead Oil Flow', icon: Waves },
+  { name: 'Abhyanga', description: 'Full Body Massage', icon: ShowerHead },
   { name: 'Swedana', description: 'Herbal Steam Bath', icon: Droplets },
   { name: 'Pizhichil', description: 'Rich Oil Massage', icon: Leaf },
   { name: 'Navarakizhi', description: 'Rice Bolus Massage', icon: Leaf },
@@ -227,3 +227,5 @@ export const initialPatients: Patient[] = [
     stages: createPatientStages(['Pending', 'Pending', 'Pending', 'Pending', 'Pending']),
   },
 ];
+
+    
