@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, LogIn, UserPlus } from 'lucide-react';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function Home() {
@@ -18,26 +18,59 @@ export default function Home() {
   return (
     <div className="container mx-auto px-4 py-8 md:py-16">
       <div className="grid md:grid-cols-2 gap-12 items-center">
-        <div className="space-y-6 text-center md:text-left">
+        <div className="space-y-6">
           <h1 className="text-4xl md:text-5xl font-bold font-headline text-primary">
             A New Path to Wellness
           </h1>
           <p className="text-lg text-muted-foreground">
-            PanchaSched simplifies the Panchakarma journey for practitioners and
-            patients, offering seamless scheduling and real-time progress
-            tracking.
+            PanchaSched simplifies the Panchakarma journey, connecting practitioners and
+            patients with seamless scheduling and progress tracking.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
-            <Button asChild size="lg" className="group">
-              <Link href="/practitioner">
-                Practitioner Portal <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="secondary" className="group">
-              <Link href="/patient/1">
-                Patient Portal <ArrowRight className="ml-2 h-5 w-5 transition-transform group-hover:translate-x-1" />
-              </Link>
-            </Button>
+           <div className="grid sm:grid-cols-2 gap-6">
+            <Card className="shadow-lg hover:shadow-xl transition-shadow">
+              <CardHeader>
+                <CardTitle className="font-headline">For Patients</CardTitle>
+                <CardDescription>
+                  Register and manage your therapy journey.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                 <Button asChild>
+                  <Link href="/patient/register">
+                    <UserPlus />
+                    Register Now
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary">
+                  <Link href="/login?role=patient">
+                    <LogIn />
+                    Patient Login
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
+            <Card className="shadow-lg hover:shadow-xl transition-shadow">
+              <CardHeader>
+                <CardTitle className="font-headline">For Practitioners</CardTitle>
+                <CardDescription>
+                  Onboard your center and manage patients.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4">
+                 <Button asChild>
+                  <Link href="/practitioner/register">
+                    <UserPlus />
+                    Register Your Center
+                  </Link>
+                </Button>
+                <Button asChild variant="secondary">
+                  <Link href="/login?role=practitioner">
+                    <LogIn />
+                    Practitioner Login
+                  </Link>
+                </Button>
+              </CardContent>
+            </Card>
           </div>
         </div>
         <div className="flex justify-center">
