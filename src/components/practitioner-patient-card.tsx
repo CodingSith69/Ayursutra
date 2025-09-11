@@ -16,20 +16,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Badge } from './ui/badge';
 
 type PractitionerPatientCardProps = {
   patient: Patient;
 };
-
-const statusColors: { [key in TherapyStageStatus]: string } = {
-  'Pending': 'bg-gray-200 text-gray-800',
-  'In-Progress': 'bg-blue-200 text-blue-800',
-  'Completed': 'bg-primary/50 text-primary-foreground',
-}
 
 export function PractitionerPatientCard({
   patient,
@@ -109,6 +104,3 @@ export function PractitionerPatientCard({
     </Card>
   );
 }
-import { Button } from './ui/button';
-import Link from 'next/link';
-
