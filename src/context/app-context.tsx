@@ -16,16 +16,26 @@ interface AppContextType {
   patients: Patient[];
   practitionerCentres: PractitionerCentre[];
   loading: boolean;
-  updatePatientStage: (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => Promise<void>;
+  updatePatientStage: (
+    patientId: number,
+    stageIndex: number,
+    newStatus: TherapyStageStatus
+  ) => Promise<void>;
   getPatientById: (id: number) => Patient | undefined;
   addPatient: (patientData: PatientWithDetails) => Promise<Patient>;
   onboardPatient: (patientData: OnboardPatientData) => Promise<Patient>;
-  addPractitionerCentre: (centreData: PractitionerCentre) => Promise<PractitionerCentre>;
+  addPractitionerCentre: (
+    centreData: PractitionerCentre
+  ) => Promise<PractitionerCentre>;
   getPatientByLogin: (loginId: string) => Patient | undefined;
-  getPractitionerCentreByLogin: (loginId: string) => PractitionerCentre | undefined;
+  getPractitionerCentreByLogin: (
+    loginId: string
+  ) => PractitionerCentre | undefined;
   getEstimatedWaitTime: (patientId: number) => number;
   assignCentreToPatient: (patientId: number, centreId: string) => Promise<void>;
   getPatientsByCentre: (centreId: string) => Patient[];
+  addPrecautionsToPatient: (patientId: number, precautions: string) => void;
+  addFeedbackToPatient: (patientId: number, feedback: string) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -119,6 +129,25 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     return patients.filter(p => p.centreId === centreId);
   }
 
+    const addPrecautionsToPatient = (
+      patientId: number,
+      precautions: string
+    ) => {
+      setPatients((prevPatients) =>
+        prevPatients.map((p) =>
+          p.id === patientId ? { ...p, precautions: precautions } : p
+        )
+      );
+    };
+
+    const addFeedbackToPatient = (patientId: number, feedback: string) => {
+      setPatients((prevPatients) =>
+        prevPatients.map((p) =>
+          p.id === patientId ? { ...p, feedback: feedback } : p
+        )
+      );
+    };
+
   const getEstimatedWaitTime = (patientId: number) => {
     const currentPatient = getPatientById(patientId);
     if (!currentPatient || !currentPatient.centreId) return 0;
@@ -158,7 +187,25 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
 
 
   return (
-    <AppContext.Provider value={{ patients, practitionerCentres, loading, updatePatientStage, getPatientById, addPatient, onboardPatient, addPractitionerCentre, getPatientByLogin, getPractitionerCentreByLogin, getEstimatedWaitTime, assignCentreToPatient, getPatientsByCentre }}>
+    <AppContext.Provider
+      value={{
+        patients,
+        practitionerCentres,
+        loading,
+        updatePatientStage,
+        getPatientById,
+        addPatient,
+        onboardPatient,
+        addPractitionerCentre,
+        getPatientByLogin,
+        getPractitionerCentreByLogin,
+        getEstimatedWaitTime,
+        assignCentreToPatient,
+        getPatientsByCentre,
+        addPrecautionsToPatient,
+        addFeedbackToPatient,
+      }}
+    >
       {children}
     </AppContext.Provider>
   );

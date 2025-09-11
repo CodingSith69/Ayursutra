@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
+import { redirect, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -203,7 +203,7 @@ export default function PractitionerRegisterPage() {
                 </div>
 
 
-              <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
+              <Button type="submit" size="lg" className="w-full" onClick={() => redirect("/login?role=practitioner")} disabled={form.formState.isSubmitting}>
                  {form.formState.isSubmitting ? 'Registering Centre...' : 'Register Centre'}
               </Button>
             </form>

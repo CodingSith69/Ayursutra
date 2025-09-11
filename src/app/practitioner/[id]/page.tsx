@@ -12,7 +12,7 @@ import { PractitionerCentre } from '@/lib/types';
 import { Patient } from '@/lib/data';
 
 export default function PractitionerPage() {
-  const { getPractitionerCentreByLogin, getPatientsByCentre, loading } = useAppContext();
+  const { getPractitionerCentreByLogin, getPatientsByCentre, loading, patients } = useAppContext();
   const params = useParams();
   const practitionerId = params.id as string;
   
@@ -28,7 +28,7 @@ export default function PractitionerPage() {
         setCentrePatients(patients);
       }
     }
-  }, [getPractitionerCentreByLogin, getPatientsByCentre, practitionerId]);
+  }, [getPractitionerCentreByLogin, getPatientsByCentre, practitionerId, patients]);
 
 
   return (
@@ -40,7 +40,9 @@ export default function PractitionerPage() {
             <h1 className="text-3xl font-bold font-headline">
               Practitioner Dashboard
             </h1>
-            {centre && <p className="text-muted-foreground">{centre.centreName}</p>}
+            {centre && (
+              <p className="text-muted-foreground">{centre.centreName}</p>
+            )}
           </div>
         </div>
         <Button asChild>
@@ -58,14 +60,21 @@ export default function PractitionerPage() {
           ))}
         </div>
       ) : centrePatients.length > 0 ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {centrePatients.map(patient => (
-            <PractitionerPatientCard key={patient.id} patient={patient} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {centrePatients.map((patient) => (
+            <PractitionerPatientCard
+              key={patient.id}
+              patient={patient}
+              practitionerId={practitionerId}
+            />
           ))}
         </div>
       ) : (
         <div className="text-center py-12 text-muted-foreground">
-          <p>No patients found for your centre. Click "Onboard New Patient" to get started.</p>
+          <p>
+            No patients found for your centre. Click "Onboard New Patient" to
+            get started.
+          </p>
         </div>
       )}
     </div>

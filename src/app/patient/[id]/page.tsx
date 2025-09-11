@@ -1,19 +1,35 @@
-'use client';
+"use client";
 
-import { useParams } from 'next/navigation';
-import { useAppContext } from '@/context/app-context';
-import { PatientProgressTracker } from '@/components/patient-progress-tracker';
-import { PatientQueue } from '@/components/patient-queue';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { User, Calendar, Activity, Sparkles, MapPin, Building } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { allStages } from '@/lib/data';
-import { useToast } from '@/hooks/use-toast';
-import React from 'react';
-
+import { useParams } from "next/navigation";
+import { useAppContext } from "@/context/app-context";
+import { PatientProgressTracker } from "@/components/patient-progress-tracker";
+import { Textarea } from "@/components/ui/textarea";
+import { PatientQueue } from "@/components/patient-queue";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import {
+  User,
+  Calendar,
+  Activity,
+  Sparkles,
+  MapPin,
+  Building,
+} from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { allStages } from "@/lib/data";
+import { useToast } from "@/hooks/use-toast";
+import React, { useEffect } from "react";
+import { Progress } from "@/components/ui/progress";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Clock, MessageSquare, ShieldAlert } from "lucide-react";
 
 function PatientDashboardSkeleton() {
   return (
@@ -60,70 +76,160 @@ function PatientDashboardSkeleton() {
 function CentreAllocation({ patientId }: { patientId: number }) {
   const { toast } = useToast();
   const { practitionerCentres, assignCentreToPatient } = useAppContext();
-  const [selectedTherapies, setSelectedTherapies] = React.useState<string[]>([]);
+  const [selectedTherapies, setSelectedTherapies] = React.useState<string[]>(
+    []
+  );
+  const [selectedTime, setSelectedTime] = React.useState<string>("");
 
   const handleTherapySelection = (therapyName: string) => {
-    setSelectedTherapies(prev => 
+    setSelectedTherapies((prev) =>
       prev.includes(therapyName)
-        ? prev.filter(t => t !== therapyName)
+        ? prev.filter((t) => t !== therapyName)
         : [...prev, therapyName]
     );
   };
 
   const handleAllocateCentre = () => {
-    // For now, randomly allocate a centre from East Delhi
-    const eastDelhiCentres = practitionerCentres.filter(c => c.city === 'Delhi' && c.address.includes('East Delhi'));
+    // In a real app, this would filter centres based on selectedTherapies and selectedTime
+    const eastDelhiCentres = practitionerCentres.filter(
+      (c) => c.city === "Delhi" && c.address.includes("East Delhi")
+    );
     if (eastDelhiCentres.length === 0) {
-        toast({ variant: 'destructive', title: 'Allocation Failed', description: 'No centers available in East Delhi.' });
-        return;
+      toast({
+        variant: "destructive",
+        title: "Allocation Failed",
+        description: "No centers available in East Delhi for your selections.",
+      });
+      return;
     }
-    const randomCentre = eastDelhiCentres[Math.floor(Math.random() * eastDelhiCentres.length)];
-    
+    const randomCentre =
+      eastDelhiCentres[Math.floor(Math.random() * eastDelhiCentres.length)];
+
     assignCentreToPatient(patientId, randomCentre.centreId);
 
     toast({
-        title: 'Centre Allocated!',
-        description: `You have been assigned to ${randomCentre.centreName}.`,
+      title: "Centre Allocated!",
+      description: `You have been assigned to ${randomCentre.centreName} for the ${selectedTime} slot.`,
     });
   };
 
   return (
-     <Card className="shadow-xl mt-8">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-3 font-headline text-2xl">
-            <Sparkles className="text-primary" />
-            Find Your Therapy Centre
-          </CardTitle>
-          <CardDescription>Select the therapies you are interested in and let AyurAI find the best centre for you.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
-            {allStages.map(stage => (
+    <Card className="shadow-xl mt-8 max-w-4xl mx-auto">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-3 font-headline text-2xl">
+          <Sparkles className="text-primary" />
+          Find Your Therapy Centre
+        </CardTitle>
+        <CardDescription>
+          Select your desired therapies and preferred time slot. AyurAI will
+          find the best centre for you.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-8">
+        <div>
+          <h3 className="font-semibold mb-4 text-lg">1. Select Therapies</h3>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {allStages.map((stage) => (
               <div key={stage.name} className="flex items-center space-x-2">
-                <Checkbox 
-                  id={stage.name} 
+                <Checkbox
+                  id={stage.name}
                   onCheckedChange={() => handleTherapySelection(stage.name)}
                   checked={selectedTherapies.includes(stage.name)}
                 />
-                <Label htmlFor={stage.name} className="font-normal text-sm cursor-pointer">{stage.name}</Label>
+                <Label
+                  htmlFor={stage.name}
+                  className="font-normal text-sm cursor-pointer"
+                >
+                  {stage.name}
+                </Label>
               </div>
             ))}
           </div>
-          <Button onClick={handleAllocateCentre} className="w-full" size="lg" disabled={selectedTherapies.length === 0}>
-            <Sparkles className="mr-2 h-5 w-5" />
-            AyurAI Smart Medical Centre Allocation
-          </Button>
-        </CardContent>
-      </Card>
-  )
+        </div>
+
+        <div>
+          <h3 className="font-semibold mb-4 text-lg">
+            2. Choose Preferred Time
+          </h3>
+          <RadioGroup
+            value={selectedTime}
+            onValueChange={setSelectedTime}
+            className="grid sm:grid-cols-3 gap-4"
+          >
+            {[
+              { value: "Morning", label: "Morning", time: "8am - 12pm" },
+              { value: "Afternoon", label: "Afternoon", time: "12pm - 4pm" },
+              { value: "Evening", label: "Evening", time: "4pm - 8pm" },
+            ].map(({ value, label, time }) => (
+              <Label
+                key={value}
+                htmlFor={value}
+                className={`flex flex-col items-center justify-center rounded-md border-2 p-4 font-normal cursor-pointer transition-colors ${
+                  selectedTime === value
+                    ? "border-primary bg-primary/30"
+                    : "border-muted bg-transparent hover:bg-primary/5"
+                }`}
+              >
+                <RadioGroupItem value={value} id={value} className="sr-only" />
+                <Clock className="mb-2 h-6 w-6" />
+                <span className="font-semibold">{label}</span>
+                <span className="text-xs text-muted-foreground">{time}</span>
+              </Label>
+            ))}
+          </RadioGroup>
+        </div>
+        <Button
+          onClick={handleAllocateCentre}
+          className="w-full"
+          size="lg"
+          disabled={selectedTherapies.length === 0 || !selectedTime}
+        >
+          <Sparkles className="mr-2 h-5 w-5" />
+          AyurAI Smart Medical Centre Allocation
+        </Button>
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function PatientPage() {
   const params = useParams();
-  const { patients, getPatientById, loading, practitionerCentres } = useAppContext();
+  const {
+    patients,
+    getPatientById,
+    loading,
+    practitionerCentres,
+    addFeedbackToPatient,
+  } = useAppContext();
+  const { toast } = useToast();
   const patientId = Number(params.id);
   const patient = getPatientById(patientId);
-  const assignedCentre = patient?.centreId ? practitionerCentres.find(c => c.centreId === patient.centreId) : null;
+  const assignedCentre = patient?.centreId
+    ? practitionerCentres.find((c) => c.centreId === patient.centreId)
+    : null;
+  const [feedback, setFeedback] = React.useState("");
+
+  // Fix the useEffect to properly sync with global state
+  useEffect(() => {
+    setFeedback(patient?.feedback || "");
+  }, [patient?.feedback]);
+
+  const handleFeedbackSubmit = () => {
+    if (!feedback.trim()) return;
+    
+    addFeedbackToPatient(patientId, feedback);
+    toast({
+      title: "Feedback Submitted!",
+      description: "Your practitioner has been notified.",
+    });
+  };
+
+  const completedStages = patient
+    ? patient.stages.filter((s) => s.status === "Completed").length
+    : 0;
+  const totalStages = patient ? patient.stages.length : 0;
+  const progressPercentage =
+    totalStages > 0 ? Math.round((completedStages / totalStages) * 100) : 0;
 
   if (loading) {
     return <PatientDashboardSkeleton />;
@@ -139,40 +245,118 @@ export default function PatientPage() {
       </div>
     );
   }
-  
+
+  // ...existing code...
   return (
     <div className="container mx-auto px-4 py-8">
       {patient.centreId && assignedCentre ? (
-         <div className="grid lg:grid-cols-3 gap-8 items-start">
-            <Card className="lg:col-span-2 shadow-xl">
+        <div className="grid lg:grid-cols-3 gap-8 items-start">
+          <div className="lg:col-span-2">
+            <Card className="shadow-xl">
               <CardHeader className="text-center bg-muted/50 rounded-t-lg p-8">
                 <Activity className="h-12 w-12 text-primary mx-auto mb-4" />
-                <CardTitle className="text-3xl font-bold font-headline">Your Wellness Journey</CardTitle>
-                <CardDescription className="text-lg">Real-time tracking of your Panchakarma therapy</CardDescription>
+                <CardTitle className="text-3xl font-bold font-headline">
+                  Your Wellness Journey
+                </CardTitle>
+                <CardDescription className="text-lg">
+                  Real-time tracking of your Panchakarma therapy
+                </CardDescription>
               </CardHeader>
               <CardContent className="p-6 md:p-10">
-                  <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 p-4 bg-background rounded-lg border">
-                      <div className="flex items-center gap-3">
-                          <User className="w-5 h-5 text-primary"/>
-                          <span className="font-semibold">{patient.name}</span>
-                      </div>
-                      <div className="flex items-center gap-3 text-muted-foreground">
-                          <Calendar className="w-5 h-5"/>
-                          <span>Start Date: {new Date(patient.therapyStartDate).toLocaleDateString()}</span>
-                      </div>
+                <div className="mb-8">
+                  <div className="flex justify-between items-center mb-2">
+                    <h3 className="font-semibold text-lg">Overall Progress</h3>
+                    <span className="font-bold text-primary text-lg">
+                      {progressPercentage}% Complete
+                    </span>
                   </div>
-                   <div className="mb-8 p-4 border rounded-lg">
-                      <h3 className="font-semibold text-lg flex items-center gap-2 mb-2"><Building className="text-primary"/>Assigned Centre</h3>
-                      <p className="font-bold text-xl">{assignedCentre.centreName}</p>
-                      <p className="text-muted-foreground flex items-center gap-2"><MapPin className="w-4 h-4"/>{assignedCentre.address}</p>
-                   </div>
+                  <Progress value={progressPercentage} className="w-full h-3" />
+                </div>
+
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 my-8 p-4 bg-background rounded-lg border">
+                  <div className="flex items-center gap-3">
+                    <User className="w-5 h-5 text-primary" />
+                    <span className="font-semibold">{patient.name}</span>
+                  </div>
+                  <div className="flex items-center gap-3 text-muted-foreground">
+                    <Calendar className="w-5 h-5" />
+                    <span>
+                      Start Date:{" "}
+                      {new Date(patient.therapyStartDate).toLocaleDateString()}
+                    </span>
+                  </div>
+                </div>
+                <div className="mb-8 p-4 border rounded-lg">
+                  <h3 className="font-semibold text-lg flex items-center gap-2 mb-2">
+                    <Building className="text-primary" />
+                    Assigned Centre
+                  </h3>
+                  <p className="font-bold text-xl">
+                    {assignedCentre.centreName}
+                  </p>
+                  <p className="text-muted-foreground flex items-center gap-2">
+                    <MapPin className="w-4 h-4" />
+                    {assignedCentre.address}
+                  </p>
+                </div>
                 <PatientProgressTracker stages={patient.stages} />
               </CardContent>
             </Card>
-            <PatientQueue allPatients={patients} currentPatientId={patientId} />
           </div>
+
+          <div className="space-y-8">
+            <PatientQueue allPatients={patients} currentPatientId={patientId} />
+
+            {/* Precautions Card */}
+            <Card className="shadow-xl">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-3 font-headline text-2xl">
+                  <ShieldAlert className="text-primary" />
+                  Practitioner's Precautions
+                </CardTitle>
+                <CardDescription>
+                  Important instructions from your practitioner.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {patient.precautions ? (
+                  <p className="text-muted-foreground whitespace-pre-wrap">
+                    {patient.precautions}
+                  </p>
+                ) : (
+                  <p className="text-muted-foreground">
+                    No precautions have been added yet.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+            {/* Feedback Card */}
+            <Card className="shadow-xl">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-3 font-headline text-2xl">
+                  <MessageSquare className="text-primary" />
+                  Submit Feedback
+                </CardTitle>
+                <CardDescription>
+                  Share your experience with your practitioner.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Textarea
+                  placeholder="How are you feeling? Any concerns?"
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  rows={4}
+                />
+                <Button onClick={handleFeedbackSubmit} disabled={!feedback}>
+                  Send Feedback
+                </Button>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
       ) : (
-        <CentreAllocation patientId={patientId}/>
+        <CentreAllocation patientId={patientId} />
       )}
     </div>
   );

@@ -6,7 +6,7 @@ import { Header } from '@/components/header';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'PanchaSched',
+  title: 'AyurSutra',
   description: 'Manage and track your Panchakarma therapy journey.',
 };
 

@@ -18,6 +18,8 @@ export interface Patient {
   stages: TherapyStage[];
   loginId?: string;
   centreId?: string; // Associate patient with a centre
+  precautions?: string;
+  feedback?: string;
 }
 
 // Base definitions for all possible stages
@@ -27,12 +29,6 @@ export const allStages: Omit<TherapyStage, 'status' | 'scheduledDate'>[] = [
   { name: 'Basti', description: 'Enema Therapy', icon: Recycle },
   { name: 'Nasya', description: 'Nasal Administration', icon: Brain },
   { name: 'Raktamokshana', description: 'Blood Purification', icon: HeartPulse },
-  { name: 'Shirodhara', description: 'Forehead Oil Flow', icon: Waves },
-  { name: 'Abhyanga', description: 'Full Body Massage', icon: ShowerHead },
-  { name: 'Swedana', description: 'Herbal Steam Bath', icon: Droplets },
-  { name: 'Pizhichil', description: 'Rich Oil Massage', icon: Leaf },
-  { name: 'Navarakizhi', description: 'Rice Bolus Massage', icon: Leaf },
-  { name: 'Udwartana', description: 'Powder Massage', icon: Leaf },
 ];
 
 function createPatientStages(statuses: TherapyStageStatus[]): TherapyStage[] {

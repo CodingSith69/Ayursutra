@@ -1,34 +1,37 @@
-'use client';
+"use client";
 
-import type { Patient, TherapyStageStatus } from '@/lib/data';
-import { useAppContext } from '@/context/app-context';
+import type { Patient, TherapyStageStatus } from "@/lib/data";
+import { useAppContext } from "@/context/app-context";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import Link from 'next/link';
-import { useToast } from '@/hooks/use-toast';
-import { Calendar, User } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { allStages } from '@/lib/data';
+} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { useToast } from "@/hooks/use-toast";
+import { Calendar, User, ArrowRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { allStages } from "@/lib/data";
 
 type PractitionerPatientCardProps = {
   patient: Patient;
+  practitionerId: string;
 };
 
 export function PractitionerPatientCard({
   patient,
+  practitionerId,
 }: PractitionerPatientCardProps) {
   const { updatePatientStage } = useAppContext();
   const { toast } = useToast();
@@ -39,30 +42,30 @@ export function PractitionerPatientCard({
   ) => {
     await updatePatientStage(patient.id, stageIndex, newStatus);
     toast({
-      title: 'Status Updated',
+      title: "Status Updated",
       description: `${patient.name}'s ${patient.stages[stageIndex].name} stage is now "${newStatus}".`,
     });
   };
 
   return (
-    <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300">
+    <Card className="shadow-lg hover:shadow-xl transition-shadow duration-300 flex flex-col">
       <CardHeader>
         <div className="flex items-center justify-between">
-            <CardTitle className="font-headline text-2xl text-primary flex items-center gap-2">
-              <User /> {patient.name}
-            </CardTitle>
-            <Link href={`/patient/${patient.id}`} passHref>
-              <Button variant="ghost" size="sm">View Progress</Button>
-            </Link>
+          <CardTitle className="font-headline text-2xl text-primary flex items-center gap-2">
+            <User /> {patient.name}
+          </CardTitle>
         </div>
         <CardDescription className="flex items-center gap-2 pt-1">
-          <Calendar className="w-4 h-4" /> Start Date: {new Date(patient.therapyStartDate).toLocaleDateString()}
+          <Calendar className="w-4 h-4" /> Start Date:{" "}
+          {new Date(patient.therapyStartDate).toLocaleDateString()}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex-grow">
         <div className="space-y-4">
           {patient.stages.map((stage, index) => {
-            const StageIcon = allStages.find(s => s.name === stage.name)?.icon;
+            const StageIcon = allStages.find(
+              (s) => s.name === stage.name
+            )?.icon;
             return (
               <div
                 key={index}
@@ -86,9 +89,11 @@ export function PractitionerPatientCard({
                   >
                     <SelectTrigger
                       className={cn(
-                        'font-semibold transition-colors duration-200',
-                        stage.status === 'Completed' && 'border-primary text-primary',
-                        stage.status === 'In-Progress' && 'border-accent text-accent',
+                        "font-semibold transition-colors duration-200",
+                        stage.status === "Completed" &&
+                          "border-primary text-primary",
+                        stage.status === "In-Progress" &&
+                          "border-accent text-accent"
                       )}
                     >
                       <SelectValue placeholder="Set status" />
@@ -105,6 +110,13 @@ export function PractitionerPatientCard({
           })}
         </div>
       </CardContent>
+      <CardFooter>
+        <Button asChild className="w-full">
+          <Link href={`/practitioner/${practitionerId}/patient/${patient.id}`}>
+            Manage Patient <ArrowRight className="ml-2 h-4 w-4" />
+          </Link>
+        </Button>
+      </CardFooter>
     </Card>
   );
 }

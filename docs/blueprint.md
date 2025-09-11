@@ -1,4 +1,4 @@
-# **App Name**: PanchaSched
+# **App Name**: AyurSutra
 
 ## Core Features:
 
