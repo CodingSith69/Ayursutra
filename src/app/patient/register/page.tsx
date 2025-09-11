@@ -24,13 +24,23 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAppContext } from '@/context/app-context';
 import { useToast } from '@/hooks/use-toast';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Upload } from 'lucide-react';
 import { patientSchema } from '@/lib/types';
 
 
 type FormValues = z.infer<typeof patientSchema>;
+
+const pastMedicalHistoryOptions = [
+  "Diabetes",
+  "Hypertension",
+  "Asthma",
+  "Arthritis",
+  "None",
+  "Other",
+];
 
 export default function PatientRegisterPage() {
   const router = useRouter();
@@ -54,6 +64,8 @@ export default function PatientRegisterPage() {
       password: '',
     },
   });
+  
+  const watchPatientHistory = form.watch('patientHistory');
 
   async function onSubmit(values: FormValues) {
     const newPatient = await addPatient(values);
@@ -122,18 +134,54 @@ export default function PatientRegisterPage() {
                 )} />
 
               <h3 className="text-lg font-semibold border-b pb-2">Medical Information</h3>
-               <FormField control={form.control} name="presentComplaints" render={({ field }) => (
-                <FormItem><FormLabel>Reason for Therapy</FormLabel><FormControl><Textarea placeholder="Describe the reason you are seeking Panchakarma therapy." {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-               <FormField control={form.control} name="patientHistory" render={({ field }) => (
-                <FormItem><FormLabel>Past Medical History</FormLabel><FormControl><Textarea placeholder="e.g., diabetes, hypertension" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-               <FormField control={form.control} name="allergies" render={({ field }) => (
-                <FormItem><FormLabel>Allergies</FormLabel><FormControl><Textarea placeholder="List any known allergies" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
-               <FormField control={form.control} name="currentMedications" render={({ field }) => (
-                <FormItem><FormLabel>Current Medications</FormLabel><FormControl><Textarea placeholder="List any medications you are currently taking" {...field} /></FormControl><FormMessage /></FormItem>
-              )} />
+              
+              <div className="space-y-2">
+                <FormField control={form.control} name="presentComplaints" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Reason for Therapy (Optional)</FormLabel>
+                    <FormControl><Textarea placeholder="Describe the reason you are seeking Panchakarma therapy." {...field} /></FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )} />
+                <Button variant="outline" size="sm" type="button" disabled><Upload className="mr-2 h-4 w-4" /> Upload Document</Button>
+              </div>
+
+              <div className="space-y-2">
+                 <FormField control={form.control} name="patientHistory" render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Past Medical History (Optional)</FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl><SelectTrigger><SelectValue placeholder="Select from options" /></SelectTrigger></FormControl>
+                            <SelectContent>
+                                {pastMedicalHistoryOptions.map(option => (
+                                    <SelectItem key={option} value={option}>{option}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        {watchPatientHistory === 'Other' && (
+                            <FormControl className="mt-2">
+                                <Textarea placeholder="Please specify other medical history" {...field} />
+                            </FormControl>
+                        )}
+                        <FormMessage />
+                    </FormItem>
+                )} />
+                <Button variant="outline" size="sm" type="button" disabled><Upload className="mr-2 h-4 w-4" /> Upload Document</Button>
+              </div>
+
+              <div className="space-y-2">
+                 <FormField control={form.control} name="allergies" render={({ field }) => (
+                  <FormItem><FormLabel>Allergies (Optional)</FormLabel><FormControl><Textarea placeholder="List any known allergies" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <Button variant="outline" size="sm" type="button" disabled><Upload className="mr-2 h-4 w-4" /> Upload Document</Button>
+              </div>
+
+              <div className="space-y-2">
+                 <FormField control={form.control} name="currentMedications" render={({ field }) => (
+                  <FormItem><FormLabel>Current Medications (Optional)</FormLabel><FormControl><Textarea placeholder="List any medications you are currently taking" {...field} /></FormControl><FormMessage /></FormItem>
+                )} />
+                <Button variant="outline" size="sm" type="button" disabled><Upload className="mr-2 h-4 w-4" /> Upload Document</Button>
+              </div>
 
               <h3 className="text-lg font-semibold border-b pb-2">System Access</h3>
                 <div className="grid md:grid-cols-2 gap-6">

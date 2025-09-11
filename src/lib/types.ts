@@ -48,7 +48,7 @@ export const patientSchema = z.object({
   email: z.string().email({ message: "Please enter a valid email address." }),
   address: z.string().min(5, { message: "Address is required." }),
   patientHistory: z.string().optional(),
-  presentComplaints: z.string().min(1, { message: "This field is required." }),
+  presentComplaints: z.string().optional(),
   allergies: z.string().optional(),
   currentMedications: z.string().optional(),
   doctorAssigned: z.string().optional(),
