@@ -44,7 +44,7 @@ const formSchema = z.object({
 
 export default function OnboardPatientPage() {
   const router = useRouter();
-  const { addPatient } = useAppContext();
+  const { onboardPatient } = useAppContext();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -65,7 +65,7 @@ export default function OnboardPatientPage() {
         scheduledDate: values.therapyStartDate, 
       }));
 
-    await addPatient({
+    await onboardPatient({
       name: values.name,
       therapyStartDate: values.therapyStartDate,
       stages: newPatientStages,

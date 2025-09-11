@@ -1,6 +1,6 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -23,6 +23,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { LogIn } from 'lucide-react';
+import { useAppContext } from '@/context/app-context';
+import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   loginId: z.string().min(1, 'Login ID is required'),
@@ -32,6 +34,10 @@ const formSchema = z.object({
 type LoginFormValues = z.infer<typeof formSchema>;
 
 function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const { getPatientByLogin, getPractitionerCentreByLogin } = useAppContext();
+
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -41,8 +47,23 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
   });
 
   function onSubmit(values: LoginFormValues) {
-    console.log(`${role} login attempt:`, values);
-    // Here you would typically handle authentication
+    if (role === 'Patient') {
+      const patient = getPatientByLogin(values.loginId);
+      if (patient) {
+        toast({ title: 'Login Successful', description: `Welcome back, ${patient.name}!` });
+        router.push(`/patient/${patient.id}`);
+      } else {
+        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
+      }
+    } else {
+      const practitioner = getPractitionerCentreByLogin(values.loginId);
+       if (practitioner) {
+        toast({ title: 'Login Successful', description: `Welcome back, ${practitioner.centreName}!` });
+        router.push('/practitioner');
+      } else {
+        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
+      }
+    }
   }
 
   return (

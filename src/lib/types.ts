@@ -3,12 +3,10 @@ import type { TherapyStage } from './data';
 
 // Schema for a single practitioner within a centre
 export const practitionerSchema = z.object({
-  practitionerId: z.string().optional(), // Will be assigned on creation
   name: z.string().min(2, 'Name is required'),
   qualification: z.string().min(2, 'Qualification is required'),
   specialization: z.string(),
   experienceYears: z.number().min(0),
-  availableSlots: z.array(z.string()).optional(),
   capacityPerDay: z.number().min(1),
 });
 
@@ -29,7 +27,6 @@ export const practitionerCentreSchema = z.object({
   website: z.string().url().optional().or(z.literal('')),
   practitioners: z.array(practitionerSchema).min(1, 'At least one practitioner is required'),
   therapies: z.array(z.string()).min(1, 'Select at least one therapy'),
-  capacityPerDay: z.number().optional(), // Calculated from practitioners
   averageSessionDuration: z.number().min(1, 'Session duration must be positive'),
   costPerSession: z.number().min(0).optional(),
   loginId: z.string().min(3, 'Login ID must be at least 3 characters'),
