@@ -28,7 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   loginId: z.string().min(1, 'Login ID is required'),
-  password: z.string().min(1, 'Password is required'),
+  password: z.string(), // Password is no longer required to be non-empty
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
@@ -49,6 +49,7 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
   function onSubmit(values: LoginFormValues) {
     if (role === 'Patient') {
       const patient = getPatientByLogin(values.loginId);
+      // Bypassing password check for now
       if (patient) {
         toast({ title: 'Login Successful', description: `Welcome back, ${patient.name}!` });
         router.push(`/patient/${patient.id}`);
@@ -57,6 +58,7 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
       }
     } else {
       const practitioner = getPractitionerCentreByLogin(values.loginId);
+       // Bypassing password check for now
        if (practitioner) {
         toast({ title: 'Login Successful', description: `Welcome back, ${practitioner.centreName}!` });
         router.push('/practitioner');
