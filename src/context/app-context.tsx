@@ -25,34 +25,48 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const patientsCollectionRef = collection(db, 'patients');
 
-    const unsubscribe = onSnapshot(patientsCollectionRef, async (snapshot) => {
-      if (snapshot.empty) {
-        console.log("Seeding database with initial patients...");
-        try {
+    const initializeAndListen = async () => {
+      setLoading(true);
+      try {
+        // One-time check to see if we need to seed the database
+        const initialSnapshot = await getDocs(patientsCollectionRef);
+        if (initialSnapshot.empty) {
+          console.log("Seeding database with initial patients...");
           const batch = writeBatch(db);
           initialPatients.forEach(patient => {
             const patientDocRef = doc(db, 'patients', patient.id.toString());
             batch.set(patientDocRef, patient);
           });
           await batch.commit();
-          // After seeding, the snapshot listener will be re-triggered with the new data.
-        } catch (error) {
-           console.error("Error seeding database: ", error);
-           setLoading(false);
         }
-      } else {
+      } catch (error) {
+        console.error("Error during initial data check/seed: ", error);
+      }
+
+      // Now, set up the real-time listener
+      const unsubscribe = onSnapshot(patientsCollectionRef, (snapshot) => {
         const patientsData = snapshot.docs.map(doc => ({ id: Number(doc.id), ...doc.data() } as Patient));
         setPatients(patientsData.sort((a, b) => a.id - b.id));
         setLoading(false);
-      }
-    }, (error) => {
-      console.error("Error fetching patients: ", error);
-      setLoading(false);
-    });
+      }, (error) => {
+        console.error("Error fetching patients with onSnapshot: ", error);
+        setLoading(false);
+      });
 
-    return () => unsubscribe();
+      return unsubscribe;
+    };
+
+    const unsubscribePromise = initializeAndListen();
+
+    return () => {
+      unsubscribePromise.then(unsubscribe => {
+        if (unsubscribe) {
+          unsubscribe();
+        }
+      });
+    };
   }, []);
-
+  
   const updatePatientStage = async (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => {
     try {
         await runTransaction(db, async (transaction) => {
