@@ -1,12 +1,13 @@
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { initialPatients, Patient, TherapyStageStatus } from '@/lib/data';
+import { initialPatients, Patient, TherapyStageStatus, TherapyStage } from '@/lib/data';
 
 interface AppContextType {
   patients: Patient[];
   updatePatientStage: (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => void;
   getPatientById: (id: number) => Patient | undefined;
+  addPatient: (patientData: Omit<Patient, 'id' | 'practitioner'>) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -36,8 +37,20 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     return patients.find(patient => patient.id === id);
   }
 
+  const addPatient = (patientData: Omit<Patient, 'id' | 'practitioner'>) => {
+    setPatients(currentPatients => {
+      const newId = currentPatients.length > 0 ? Math.max(...currentPatients.map(p => p.id)) + 1 : 1;
+      const newPatient: Patient = {
+        id: newId,
+        practitioner: 'Dr. Vasant Lad', // Default practitioner
+        ...patientData,
+      };
+      return [...currentPatients, newPatient];
+    });
+  };
+
   return (
-    <AppContext.Provider value={{ patients, updatePatientStage, getPatientById }}>
+    <AppContext.Provider value={{ patients, updatePatientStage, getPatientById, addPatient }}>
       {children}
     </AppContext.Provider>
   );

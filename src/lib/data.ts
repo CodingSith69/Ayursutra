@@ -18,6 +18,15 @@ export interface Patient {
   stages: TherapyStage[];
 }
 
+// Base definitions for all possible stages
+export const allStages: Omit<TherapyStage, 'status' | 'scheduledDate'>[] = [
+  { name: 'Vamana', description: 'Therapeutic Emesis', icon: Feather },
+  { name: 'Virechana', description: 'Purgation Therapy', icon: ArrowDownCircle },
+  { name: 'Basti', description: 'Enema Therapy', icon: Recycle },
+  { name: 'Nasya', description: 'Nasal Administration', icon: Brain },
+  { name: 'Raktamokshana', description: 'Blood Purification', icon: HeartPulse },
+];
+
 export const initialPatients: Patient[] = [
   {
     id: 1,
