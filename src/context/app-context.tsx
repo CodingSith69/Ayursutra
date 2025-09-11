@@ -39,8 +39,17 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       const storedPatients = localStorage.getItem('patients');
       const storedCentres = localStorage.getItem('practitionerCentres');
       
-      setPatients(storedPatients ? JSON.parse(storedPatients) : initialPatients);
-      setPractitionerCentres(storedCentres ? JSON.parse(storedCentres) : []);
+      if (storedPatients) {
+        setPatients(JSON.parse(storedPatients));
+      } else {
+        setPatients(initialPatients);
+      }
+
+      if (storedCentres) {
+        setPractitionerCentres(JSON.parse(storedCentres));
+      } else {
+        setPractitionerCentres([]);
+      }
       
       setLoading(false);
     }, 500);
@@ -94,6 +103,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
      const newPatient: Patient = {
       id: newId,
       name: patientData.name,
+      loginId: `user${newId}`,
       practitioner: 'Assigned Practitioner',
       therapyStartDate: patientData.therapyStartDate,
       stages: patientData.stages,
