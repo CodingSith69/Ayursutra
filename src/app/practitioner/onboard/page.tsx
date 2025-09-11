@@ -56,7 +56,7 @@ export default function OnboardPatientPage() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
+  async function onSubmit(values: z.infer<typeof formSchema>) {
     const newPatientStages: TherapyStage[] = allStages
       .filter(stage => values.selectedStages.includes(stage.name))
       .map(stage => ({
@@ -65,18 +65,27 @@ export default function OnboardPatientPage() {
         scheduledDate: values.therapyStartDate, 
       }));
 
-    addPatient({
-      name: values.name,
-      therapyStartDate: values.therapyStartDate,
-      stages: newPatientStages,
-    });
+    try {
+      await addPatient({
+        name: values.name,
+        therapyStartDate: values.therapyStartDate,
+        stages: newPatientStages,
+      });
 
-    toast({
-      title: 'Patient Onboarded',
-      description: `${values.name} has been successfully added.`,
-    });
+      toast({
+        title: 'Patient Onboarded',
+        description: `${values.name} has been successfully added.`,
+      });
 
-    router.push('/practitioner');
+      router.push('/practitioner');
+    } catch (error) {
+       console.error("Failed to add patient:", error);
+       toast({
+        title: 'Onboarding Failed',
+        description: 'Could not add the new patient. Please try again.',
+        variant: 'destructive',
+      });
+    }
   }
 
   return (
@@ -180,8 +189,8 @@ export default function OnboardPatientPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" size="lg" className="w-full">
-                Add Patient
+              <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
+                {form.formState.isSubmitting ? 'Adding Patient...' : 'Add Patient'}
               </Button>
             </form>
           </Form>

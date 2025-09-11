@@ -1,14 +1,16 @@
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { initialPatients, Patient, TherapyStageStatus, TherapyStage, allStages } from '@/lib/data';
+import { initialPatients, Patient, TherapyStageStatus } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, onSnapshot, doc, updateDoc, addDoc, getDocs, writeBatch, setDoc } from 'firebase/firestore';
 
 interface AppContextType {
   patients: Patient[];
   loading: boolean;
-  updatePatientStage: (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => void;
+  updatePatientStage: (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => Promise<void>;
   getPatientById: (id: number) => Patient | undefined;
-  addPatient: (patientData: Omit<Patient, 'id' | 'practitioner'>) => void;
+  addPatient: (patientData: Omit<Patient, 'id' | 'practitioner'>) => Promise<void>;
   getEstimatedWaitTime: (patientId: number) => number;
 }
 
@@ -16,82 +18,125 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const STAGE_DURATION = 90;
 
+async function seedInitialData() {
+  const patientsCollection = collection(db, 'patients');
+  const snapshot = await getDocs(patientsCollection);
+
+  if (snapshot.empty) {
+    console.log('No data found. Seeding initial patients.');
+    const batch = writeBatch(db);
+    initialPatients.forEach(patient => {
+      const docRef = doc(patientsCollection, String(patient.id));
+      batch.set(docRef, patient);
+    });
+    await batch.commit();
+  } else {
+    console.log('Data already exists. Skipping seed.');
+  }
+}
+
+
 export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [patients, setPatients] = useState<Patient[]>(initialPatients);
+  const [patients, setPatients] = useState<Patient[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Simulate initial data loading
-    setPatients(initialPatients.sort((a,b)=>a.id - b.id));
-    setLoading(false);
+    seedInitialData().then(() => {
+        const patientsCollection = collection(db, 'patients');
+        const unsubscribe = onSnapshot(patientsCollection, (snapshot) => {
+            const patientsData = snapshot.docs.map(doc => ({ ...doc.data() } as Patient)).sort((a,b) => a.id - b.id);
+            setPatients(patientsData);
+            setLoading(false);
+        }, (error) => {
+            console.error("Error fetching patients:", error);
+            setLoading(false);
+        });
+
+        return () => unsubscribe();
+    }).catch(error => {
+        console.error("Error seeding data:", error);
+        setLoading(false);
+    });
   }, []);
 
-  const updatePatientStage = (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => {
-    setPatients(prevPatients =>
-      prevPatients.map(patient => {
-        if (patient.id === patientId) {
-          const updatedStages = [...patient.stages];
-          const currentStage = updatedStages[stageIndex];
-          
-          if (currentStage) {
+  const updatePatientStage = async (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => {
+    const patientDocRef = doc(db, 'patients', String(patientId));
+    const patient = patients.find(p => p.id === patientId);
+
+    if (patient) {
+        const updatedStages = [...patient.stages];
+        const currentStage = updatedStages[stageIndex];
+        
+        if (currentStage) {
             if (newStatus === 'In-Progress') {
-              // If another stage is already in progress for this patient, set it to pending.
-              const currentlyInProgressIndex = updatedStages.findIndex(s => s.status === 'In-Progress');
-              if (currentlyInProgressIndex > -1 && currentlyInProgressIndex !== stageIndex) {
-                updatedStages[currentlyInProgressIndex].status = 'Pending';
-              }
+                // If we are setting a stage to 'In-Progress', any other 'In-Progress' stage for any patient should be set to 'Pending'
+                // to ensure only one session is active at a time across all patients.
+                const allPatients = [...patients];
+                const batch = writeBatch(db);
+
+                allPatients.forEach(p => {
+                    const inProgressIndex = p.stages.findIndex(s => s.status === 'In-Progress');
+                    if (inProgressIndex > -1) {
+                        const otherPatientDocRef = doc(db, 'patients', String(p.id));
+                        const otherPatientStages = [...p.stages];
+                        otherPatientStages[inProgressIndex].status = 'Pending';
+                        batch.update(otherPatientDocRef, { stages: otherPatientStages });
+                    }
+                });
+
+                await batch.commit();
             }
+
             updatedStages[stageIndex] = { ...currentStage, status: newStatus };
-          }
-          return { ...patient, stages: updatedStages };
+            await updateDoc(patientDocRef, { stages: updatedStages });
         }
-        return patient;
-      })
-    );
+    }
   };
   
   const getPatientById = (id: number) => {
     return patients.find(patient => patient.id === id);
   }
 
-  const addPatient = (patientData: Omit<Patient, 'id' | 'practitioner'>) => {
-    const newId = patients.length > 0 ? Math.max(...patients.map(p => p.id)) + 1 : 1;
+  const addPatient = async (patientData: Omit<Patient, 'id' | 'practitioner'>) => {
+    const patientsCollection = collection(db, 'patients');
+    const snapshot = await getDocs(patientsCollection);
+    const newId = snapshot.size > 0 ? Math.max(...snapshot.docs.map(d => Number(d.id))) + 1 : 1;
+    
     const newPatient: Patient = {
       id: newId,
       practitioner: 'Dr. Vasant Lad',
       ...patientData,
     };
-    setPatients(prevPatients => [...prevPatients, newPatient]);
+    await setDoc(doc(db, 'patients', String(newId)), newPatient);
   };
 
   const getEstimatedWaitTime = (patientId: number) => {
     const currentPatient = getPatientById(patientId);
     if (!currentPatient) return 0;
 
-    const nextPendingStageIndex = currentPatient.stages.findIndex(
-      (s) => s.status === 'Pending'
-    );
+    const isPatientInProgress = currentPatient.stages.some(s => s.status === 'In-Progress');
+    if (isPatientInProgress) return 0;
 
-    if (nextPendingStageIndex === -1) return 0;
+    const nextPendingStageIndexForCurrentPatient = currentPatient.stages.findIndex(s => s.status === 'Pending');
+    if (nextPendingStageIndexForCurrentPatient === -1) return 0;
 
-    // Estimated time is based on all patients currently "In-Progress", not just this one
     const patientsInProgress = patients.filter((p) =>
       p.stages.some((s) => s.status === 'In-Progress')
     );
 
     let waitTime = 0;
-    // Add duration for patients currently in progress
+    // Add time for patients currently in progress
     waitTime += patientsInProgress.length * STAGE_DURATION;
 
-    // Add duration for patients ahead in the queue
+    // Find patients ahead in the queue (lower ID) who are also waiting
     const waitingPatientsAhead = patients.filter(p => 
         p.id < patientId && 
         p.stages.some(s => s.status === 'Pending') &&
-        !patientsInProgress.some(inProgressPatient => inProgressPatient.id === p.id)
+        !p.stages.some(s => s.status === 'In-Progress') &&
+        !p.stages.every(s => s.status === 'Completed')
     );
     
-    // This is a simplification. A real-world scenario would be much more complex.
-    // It assumes one pending stage per patient waiting ahead.
+    // Each waiting patient ahead contributes to the wait time
     waitTime += waitingPatientsAhead.length * STAGE_DURATION;
 
     return waitTime;

@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useState } from 'react';
 
 type PractitionerPatientCardProps = {
   patient: Patient;
@@ -31,16 +32,29 @@ export function PractitionerPatientCard({
 }: PractitionerPatientCardProps) {
   const { updatePatientStage } = useAppContext();
   const { toast } = useToast();
+  const [isUpdating, setIsUpdating] = useState(false);
 
-  const handleStatusChange = (
+  const handleStatusChange = async (
     stageIndex: number,
     newStatus: TherapyStageStatus
   ) => {
-    updatePatientStage(patient.id, stageIndex, newStatus);
-    toast({
-      title: 'Status Updated',
-      description: `${patient.name}'s ${patient.stages[stageIndex].name} stage is now "${newStatus}".`,
-    });
+    setIsUpdating(true);
+    try {
+      await updatePatientStage(patient.id, stageIndex, newStatus);
+      toast({
+        title: 'Status Updated',
+        description: `${patient.name}'s ${patient.stages[stageIndex].name} stage is now "${newStatus}".`,
+      });
+    } catch (error) {
+      console.error("Failed to update status:", error);
+      toast({
+        title: 'Update Failed',
+        description: 'Could not update the patient status. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   return (
@@ -80,12 +94,13 @@ export function PractitionerPatientCard({
                   onValueChange={(value: TherapyStageStatus) =>
                     handleStatusChange(index, value)
                   }
+                  disabled={isUpdating}
                 >
                   <SelectTrigger
                     className={cn(
                       'font-semibold transition-colors duration-200',
                       stage.status === 'Completed' && 'border-primary text-primary',
-                      stage.status === 'In-Progress' && 'border-blue-500 text-blue-600',
+                      stage.status === 'In-Progress' && 'border-accent text-accent',
                     )}
                   >
                     <SelectValue placeholder="Set status" />
