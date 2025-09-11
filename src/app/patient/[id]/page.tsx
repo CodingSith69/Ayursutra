@@ -10,9 +10,51 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function PatientPage() {
   const params = useParams();
-  const { patients, getPatientById } = useAppContext();
+  const { patients, getPatientById, loading } = useAppContext();
   const patientId = Number(params.id);
   const patient = getPatientById(patientId);
+
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="grid lg:grid-cols-3 gap-8 items-start">
+          <Card className="lg:col-span-2">
+            <CardHeader className="text-center p-8">
+              <Skeleton className="h-12 w-12 rounded-full mx-auto mb-4" />
+              <Skeleton className="h-8 w-3/4 mx-auto" />
+              <Skeleton className="h-6 w-1/2 mx-auto mt-2" />
+            </CardHeader>
+            <CardContent className="p-6 md:p-10">
+              <Skeleton className="h-16 w-full mb-8" />
+              <div className="space-y-8">
+                {[...Array(3)].map((_, i) => (
+                  <div key={i} className="flex items-start gap-6">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="pt-1.5 flex-grow">
+                      <Skeleton className="h-6 w-1/3" />
+                      <Skeleton className="h-4 w-2/3 mt-2" />
+                      <Skeleton className="h-4 w-1/4 mt-1" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <Skeleton className="h-8 w-1/2" />
+              <Skeleton className="h-4 w-3/4 mt-2" />
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <Skeleton className="h-20 w-full" />
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   if (!patient) {
     return (

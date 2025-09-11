@@ -1,7 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { initialPatients, Patient, TherapyStageStatus } from '@/lib/data';
+import { initialPatients, Patient, TherapyStageStatus, TherapyStage } from '@/lib/data';
+import { db } from '@/lib/firebase';
+import { collection, doc, getDocs, onSnapshot, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore';
 
 interface AppContextType {
   patients: Patient[];
@@ -17,33 +19,77 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 const STAGE_DURATION = 90;
 
 export const AppProvider = ({ children }: { children: ReactNode }) => {
-  const [patients, setPatients] = useState<Patient[]>(initialPatients);
-  const [loading, setLoading] = useState(false);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const seedDatabase = async () => {
+      try {
+        await runTransaction(db, async (transaction) => {
+          const patientsCollectionRef = collection(db, 'patients');
+          const snapshot = await getDocs(patientsCollectionRef);
+          
+          if (snapshot.empty) {
+            console.log("Seeding database with initial patients...");
+            initialPatients.forEach(patient => {
+              const patientDocRef = doc(db, 'patients', patient.id.toString());
+              transaction.set(patientDocRef, patient);
+            });
+          }
+        });
+      } catch (error) {
+        console.error("Error seeding database: ", error);
+      }
+    };
+    
+    seedDatabase();
+
+    const patientsCollectionRef = collection(db, 'patients');
+    const unsubscribe = onSnapshot(patientsCollectionRef, (snapshot) => {
+      const patientsData = snapshot.docs.map(doc => ({ id: Number(doc.id), ...doc.data() } as Patient));
+      setPatients(patientsData.sort((a, b) => a.id - b.id));
+      setLoading(false);
+    }, (error) => {
+      console.error("Error fetching patients: ", error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const updatePatientStage = async (patientId: number, stageIndex: number, newStatus: TherapyStageStatus) => {
-    setPatients(prevPatients => {
-        let allPatients = [...prevPatients];
-
-        // If setting a stage to 'In-Progress', ensure no other stage is 'In-Progress'
-        if (newStatus === 'In-Progress') {
-            allPatients = allPatients.map(p => ({
-                ...p,
-                stages: p.stages.map(s => s.status === 'In-Progress' ? { ...s, status: 'Pending' } : s)
-            }));
-        }
-        
-        // Update the specific patient's stage
-        return allPatients.map(p => {
-            if (p.id === patientId) {
-                const updatedStages = [...p.stages];
-                if(updatedStages[stageIndex]) {
-                  updatedStages[stageIndex].status = newStatus;
-                }
-                return { ...p, stages: updatedStages };
+    try {
+        await runTransaction(db, async (transaction) => {
+            // If setting a stage to 'In-Progress', ensure no other stage is 'In-Progress'
+            if (newStatus === 'In-Progress') {
+                const patientsCollectionRef = collection(db, 'patients');
+                const querySnapshot = await getDocs(patientsCollectionRef);
+                querySnapshot.forEach(patientDoc => {
+                    const patientData = patientDoc.data() as Patient;
+                    const needsUpdate = patientData.stages.some(s => s.status === 'In-Progress');
+                    if (needsUpdate) {
+                        const updatedStages = patientData.stages.map(s => s.status === 'In-Progress' ? { ...s, status: 'Pending' } : s);
+                        const patientDocRef = doc(db, 'patients', patientDoc.id);
+                        transaction.update(patientDocRef, { stages: updatedStages });
+                    }
+                });
             }
-            return p;
+
+            const patientDocRef = doc(db, 'patients', patientId.toString());
+            const patientDoc = await transaction.get(patientDocRef);
+
+            if (patientDoc.exists()) {
+                const patientData = patientDoc.data() as Patient;
+                const updatedStages = [...patientData.stages];
+                if (updatedStages[stageIndex]) {
+                    updatedStages[stageIndex].status = newStatus;
+                }
+                transaction.update(patientDocRef, { stages: updatedStages });
+            }
         });
-    });
+    } catch (error) {
+        console.error("Error updating patient stage: ", error);
+    }
   };
   
   const getPatientById = (id: number) => {
@@ -51,15 +97,23 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   }
 
   const addPatient = async (patientData: Omit<Patient, 'id' | 'practitioner'>) => {
-    setPatients(prevPatients => {
-        const newId = prevPatients.length > 0 ? Math.max(...prevPatients.map(p => p.id)) + 1 : 1;
+    try {
+        let newId = 1;
+        if(patients.length > 0){
+            newId = Math.max(...patients.map(p => p.id)) + 1
+        }
+        
         const newPatient: Patient = {
             id: newId,
             practitioner: 'Dr. Vasant Lad',
             ...patientData
         };
-        return [...prevPatients, newPatient];
-    });
+
+        const patientDocRef = doc(db, 'patients', newId.toString());
+        await setDoc(patientDocRef, newPatient);
+    } catch (error) {
+        console.error("Error adding new patient:", error);
+    }
   };
 
   const getEstimatedWaitTime = (patientId: number) => {

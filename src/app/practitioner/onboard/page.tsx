@@ -180,8 +180,8 @@ export default function OnboardPatientPage() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" size="lg" className="w-full">
-                Add Patient
+              <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
+                 {form.formState.isSubmitting ? 'Adding Patient...' : 'Add Patient'}
               </Button>
             </form>
           </Form>
