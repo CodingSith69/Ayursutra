@@ -19,9 +19,9 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Badge } from './ui/badge';
+import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import { Button } from './ui/button';
+import { Button } from '@/components/ui/button';
 
 type PractitionerPatientCardProps = {
   patient: Patient;
