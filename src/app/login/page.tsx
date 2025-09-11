@@ -28,7 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const formSchema = z.object({
   loginId: z.string().min(1, 'Login ID is required'),
-  password: z.string(), // Password is no longer required to be non-empty
+  password: z.string().optional(), // Password is now optional
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
@@ -49,21 +49,21 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
   function onSubmit(values: LoginFormValues) {
     if (role === 'Patient') {
       const patient = getPatientByLogin(values.loginId);
-      // Bypassing password check for now
+      // Bypassing password check entirely.
       if (patient) {
         toast({ title: 'Login Successful', description: `Welcome back, ${patient.name}!` });
         router.push(`/patient/${patient.id}`);
       } else {
-        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
+        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID.' });
       }
     } else {
       const practitioner = getPractitionerCentreByLogin(values.loginId);
-       // Bypassing password check for now
+       // Bypassing password check entirely.
        if (practitioner) {
         toast({ title: 'Login Successful', description: `Welcome back, ${practitioner.centreName}!` });
         router.push('/practitioner');
       } else {
-        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
+        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID.' });
       }
     }
   }
@@ -91,7 +91,7 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input type="password" placeholder="Enter your password" {...field} />
+                <Input type="password" placeholder="Password is not required for now" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -137,7 +137,7 @@ export default function LoginPage() {
                 <CardDescription>
                   Access your dashboard and manage patients.
                 </CardDescription>
-              </CardHeader>
+              </Header>
               <CardContent>
                 <LoginForm role="Practitioner" />
               </CardContent>
