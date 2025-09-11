@@ -36,15 +36,10 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     // Simulate fetching data
     setTimeout(() => {
-      const storedPatients = localStorage.getItem('patients');
-      const storedCentres = localStorage.getItem('practitionerCentres');
+      // Always start with fresh data from data.ts to avoid stale localStorage issues
+      setPatients(initialPatients);
       
-      if (storedPatients) {
-        setPatients(JSON.parse(storedPatients));
-      } else {
-        setPatients(initialPatients);
-      }
-
+      const storedCentres = localStorage.getItem('practitionerCentres');
       if (storedCentres) {
         setPractitionerCentres(JSON.parse(storedCentres));
       } else {
