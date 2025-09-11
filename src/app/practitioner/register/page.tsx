@@ -82,7 +82,7 @@ export default function PractitionerRegisterPage() {
       description: `Welcome, ${values.centreName}! Your centre has been successfully registered.`,
     });
 
-    router.push('/login?role=practitioner');
+    router.push(`/login?role=practitioner&id=${values.loginId}`);
   }
 
   return (

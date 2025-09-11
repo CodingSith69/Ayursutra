@@ -9,6 +9,7 @@ type OnboardPatientData = {
   name: string;
   therapyStartDate: string;
   stages: TherapyStage[];
+  centreId: string;
 }
 
 interface AppContextType {
@@ -94,6 +95,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       practitioner: 'Assigned Practitioner', // This might need updating based on new logic
       therapyStartDate: patientData.therapyStartDate,
       stages: patientData.stages,
+      centreId: patientData.centreId
      };
      setPatients(prev => [...prev, newPatient]);
      return newPatient;

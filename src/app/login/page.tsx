@@ -61,7 +61,7 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
        // This is a mock authentication.
        if (practitioner) {
         toast({ title: 'Login Successful', description: `Welcome back, ${practitioner.centreName}!` });
-        router.push('/practitioner');
+        router.push(`/practitioner/${practitioner.loginId}`);
       } else {
         toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
       }

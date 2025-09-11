@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -44,7 +44,9 @@ const formSchema = z.object({
 
 export default function OnboardPatientPage() {
   const router = useRouter();
-  const { onboardPatient } = useAppContext();
+  const params = useParams();
+  const practitionerId = params.id as string;
+  const { onboardPatient, getPractitionerCentreByLogin } = useAppContext();
   const { toast } = useToast();
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -57,6 +59,16 @@ export default function OnboardPatientPage() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    const centre = getPractitionerCentreByLogin(practitionerId);
+    if (!centre) {
+      toast({
+        title: 'Error',
+        description: 'Could not find practitioner center.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     const newPatientStages: TherapyStage[] = allStages
       .filter(stage => values.selectedStages.includes(stage.name))
       .map(stage => ({
@@ -69,6 +81,7 @@ export default function OnboardPatientPage() {
       name: values.name,
       therapyStartDate: values.therapyStartDate,
       stages: newPatientStages,
+      centreId: centre.centreId,
     });
 
     toast({
@@ -76,7 +89,7 @@ export default function OnboardPatientPage() {
       description: `${values.name} has been successfully added.`,
     });
 
-    router.push('/practitioner');
+    router.push(`/practitioner/${practitionerId}`);
   }
 
   return (

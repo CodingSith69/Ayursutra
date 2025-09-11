@@ -6,31 +6,29 @@ import { PractitionerPatientCard } from '@/components/practitioner-patient-card'
 import { UserCheck, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { PractitionerCentre } from '@/lib/types';
 import { Patient } from '@/lib/data';
 
 export default function PractitionerPage() {
   const { getPractitionerCentreByLogin, getPatientsByCentre, loading } = useAppContext();
-  const searchParams = useSearchParams();
-  // This is a mock: in a real app, you'd get the logged-in user from auth state.
-  // For now, we'll assume a practitioner is logged in. A more robust solution
-  // might pass a loginId via search params for this demo.
-  const loggedInPractitionerId = "priya"; // Example practitioner
+  const params = useParams();
+  const practitionerId = params.id as string;
   
   const [centre, setCentre] = useState<PractitionerCentre | undefined>();
   const [centrePatients, setCentrePatients] = useState<Patient[]>([]);
 
   useEffect(() => {
-    // A real app would have practitioner auth state. We'll use a default.
-    const practitioner = getPractitionerCentreByLogin(loggedInPractitionerId);
-    if (practitioner) {
-      setCentre(practitioner);
-      const patients = getPatientsByCentre(practitioner.centreId);
-      setCentrePatients(patients);
+    if (practitionerId) {
+      const practitioner = getPractitionerCentreByLogin(practitionerId);
+      if (practitioner) {
+        setCentre(practitioner);
+        const patients = getPatientsByCentre(practitioner.centreId);
+        setCentrePatients(patients);
+      }
     }
-  }, [getPractitionerCentreByLogin, getPatientsByCentre, loggedInPractitionerId]);
+  }, [getPractitionerCentreByLogin, getPatientsByCentre, practitionerId]);
 
 
   return (
@@ -46,7 +44,7 @@ export default function PractitionerPage() {
           </div>
         </div>
         <Button asChild>
-          <Link href="/practitioner/onboard">
+          <Link href={`/practitioner/${practitionerId}/onboard`}>
             <UserPlus className="mr-2 h-5 w-5" />
             Onboard New Patient
           </Link>
