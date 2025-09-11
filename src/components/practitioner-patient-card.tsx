@@ -21,6 +21,7 @@ import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { allStages } from '@/lib/data';
 
 type PractitionerPatientCardProps = {
   patient: Patient;
@@ -60,45 +61,48 @@ export function PractitionerPatientCard({
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          {patient.stages.map((stage, index) => (
-            <div
-              key={index}
-              className="flex items-center justify-between gap-4 p-3 rounded-lg bg-background"
-            >
-              <div className="flex items-center gap-3">
-                <stage.icon className="h-6 w-6 text-primary" />
-                <div>
-                  <p className="font-semibold">{stage.name}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {stage.description}
-                  </p>
+          {patient.stages.map((stage, index) => {
+            const StageIcon = allStages.find(s => s.name === stage.name)?.icon;
+            return (
+              <div
+                key={index}
+                className="flex items-center justify-between gap-4 p-3 rounded-lg bg-background"
+              >
+                <div className="flex items-center gap-3">
+                  {StageIcon && <StageIcon className="h-6 w-6 text-primary" />}
+                  <div>
+                    <p className="font-semibold">{stage.name}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {stage.description}
+                    </p>
+                  </div>
+                </div>
+                <div className="w-40">
+                  <Select
+                    value={stage.status}
+                    onValueChange={(value: TherapyStageStatus) =>
+                      handleStatusChange(index, value)
+                    }
+                  >
+                    <SelectTrigger
+                      className={cn(
+                        'font-semibold transition-colors duration-200',
+                        stage.status === 'Completed' && 'border-primary text-primary',
+                        stage.status === 'In-Progress' && 'border-accent text-accent',
+                      )}
+                    >
+                      <SelectValue placeholder="Set status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Pending">Pending</SelectItem>
+                      <SelectItem value="In-Progress">In-Progress</SelectItem>
+                      <SelectItem value="Completed">Completed</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
-              <div className="w-40">
-                <Select
-                  value={stage.status}
-                  onValueChange={(value: TherapyStageStatus) =>
-                    handleStatusChange(index, value)
-                  }
-                >
-                  <SelectTrigger
-                    className={cn(
-                      'font-semibold transition-colors duration-200',
-                      stage.status === 'Completed' && 'border-primary text-primary',
-                      stage.status === 'In-Progress' && 'border-accent text-accent',
-                    )}
-                  >
-                    <SelectValue placeholder="Set status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="Pending">Pending</SelectItem>
-                    <SelectItem value="In-Progress">In-Progress</SelectItem>
-                    <SelectItem value="Completed">Completed</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </CardContent>
     </Card>
