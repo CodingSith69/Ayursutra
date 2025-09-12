@@ -29,7 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import React, { useEffect } from "react";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Clock, MessageSquare, ShieldAlert } from "lucide-react";
+import { Clock, MessageSquare, ShieldAlert, Loader2 } from "lucide-react";
 
 function PatientDashboardSkeleton() {
   return (
@@ -80,6 +80,8 @@ function CentreAllocation({ patientId }: { patientId: number }) {
     []
   );
   const [selectedTime, setSelectedTime] = React.useState<string>("");
+  const [isAllocating, setIsAllocating] = React.useState(false);
+  const [loadingText, setLoadingText] = React.useState("");
 
   const handleTherapySelection = (therapyName: string) => {
     setSelectedTherapies((prev) =>
@@ -91,26 +93,49 @@ function CentreAllocation({ patientId }: { patientId: number }) {
 
   const handleAllocateCentre = () => {
     // In a real app, this would filter centres based on selectedTherapies and selectedTime
-    const eastDelhiCentres = practitionerCentres.filter(
-      (c) => c.city === "Delhi" && c.address.includes("East Delhi")
-    );
-    if (eastDelhiCentres.length === 0) {
+    setIsAllocating(true);
+    const texts = [
+      "Analyzing your therapy preferences...",
+      "Scanning for available centres nearby...",
+      "Finalizing the best match for you...",
+    ];
+    let textIndex = 0;
+    setLoadingText(texts[textIndex]);
+
+    const textInterval = setInterval(() => {
+      textIndex++;
+      if (texts[textIndex]) {
+        setLoadingText(texts[textIndex]);
+      }
+    }, 1000);
+
+    setTimeout(() => {
+      clearInterval(textInterval);
+      // In a real app, this would filter centres based on selectedTherapies and selectedTime
+      const eastDelhiCentres = practitionerCentres.filter(
+        (c) => c.city === "Delhi" && c.address.includes("East Delhi")
+      );
+      if (eastDelhiCentres.length === 0) {
+        toast({
+          variant: "destructive",
+          title: "Allocation Failed",
+          description:
+            "No centers available in East Delhi for your selections.",
+        });
+        setIsAllocating(false);
+        return;
+      }
+      const randomCentre =
+        eastDelhiCentres[Math.floor(Math.random() * eastDelhiCentres.length)];
+
+      assignCentreToPatient(patientId, randomCentre.centreId);
+
       toast({
-        variant: "destructive",
-        title: "Allocation Failed",
-        description: "No centers available in East Delhi for your selections.",
+        title: "Centre Allocated!",
+        description: `You have been assigned to ${randomCentre.centreName} for the ${selectedTime} slot.`,
       });
-      return;
-    }
-    const randomCentre =
-      eastDelhiCentres[Math.floor(Math.random() * eastDelhiCentres.length)];
-
-    assignCentreToPatient(patientId, randomCentre.centreId);
-
-    toast({
-      title: "Centre Allocated!",
-      description: `You have been assigned to ${randomCentre.centreName} for the ${selectedTime} slot.`,
-    });
+      // No need to set isAllocating to false, as the component will unmount
+    }, 3000);
   };
 
   return (
@@ -126,67 +151,95 @@ function CentreAllocation({ patientId }: { patientId: number }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-8">
-        <div>
-          <h3 className="font-semibold mb-4 text-lg">1. Select Therapies</h3>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {allStages.map((stage) => (
-              <div key={stage.name} className="flex items-center space-x-2">
-                <Checkbox
-                  id={stage.name}
-                  onCheckedChange={() => handleTherapySelection(stage.name)}
-                  checked={selectedTherapies.includes(stage.name)}
-                />
-                <Label
-                  htmlFor={stage.name}
-                  className="font-normal text-sm cursor-pointer"
-                >
-                  {stage.name}
-                </Label>
-              </div>
-            ))}
+        {isAllocating ? (
+          <div className="flex flex-col items-center justify-center text-center h-64">
+            <Loader2 className="w-12 h-12 text-primary animate-spin mb-6" />
+            <p className="text-lg font-semibold text-primary">
+              AyurAI is at work...
+            </p>
+            <p className="text-muted-foreground transition-all duration-300">
+              {loadingText}
+            </p>
           </div>
-        </div>
+        ) : (
+          <>
+            <div>
+              <h3 className="font-semibold mb-4 text-lg">
+                1. Select Therapies
+              </h3>
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                {allStages.map((stage) => (
+                  <div key={stage.name} className="flex items-center space-x-2">
+                    <Checkbox
+                      id={stage.name}
+                      onCheckedChange={() => handleTherapySelection(stage.name)}
+                      checked={selectedTherapies.includes(stage.name)}
+                    />
+                    <Label
+                      htmlFor={stage.name}
+                      className="font-normal text-sm cursor-pointer"
+                    >
+                      {stage.name}
+                    </Label>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-        <div>
-          <h3 className="font-semibold mb-4 text-lg">
-            2. Choose Preferred Time
-          </h3>
-          <RadioGroup
-            value={selectedTime}
-            onValueChange={setSelectedTime}
-            className="grid sm:grid-cols-3 gap-4"
-          >
-            {[
-              { value: "Morning", label: "Morning", time: "8am - 12pm" },
-              { value: "Afternoon", label: "Afternoon", time: "12pm - 4pm" },
-              { value: "Evening", label: "Evening", time: "4pm - 8pm" },
-            ].map(({ value, label, time }) => (
-              <Label
-                key={value}
-                htmlFor={value}
-                className={`flex flex-col items-center justify-center rounded-md border-2 p-4 font-normal cursor-pointer transition-colors ${
-                  selectedTime === value
-                    ? "border-primary bg-primary/30"
-                    : "border-muted bg-transparent hover:bg-primary/5"
-                }`}
+            <div>
+              <h3 className="font-semibold mb-4 text-lg">
+                2. Choose Preferred Time
+              </h3>
+              <RadioGroup
+                value={selectedTime}
+                onValueChange={setSelectedTime}
+                className="grid sm:grid-cols-3 gap-4"
               >
-                <RadioGroupItem value={value} id={value} className="sr-only" />
-                <Clock className="mb-2 h-6 w-6" />
-                <span className="font-semibold">{label}</span>
-                <span className="text-xs text-muted-foreground">{time}</span>
-              </Label>
-            ))}
-          </RadioGroup>
-        </div>
-        <Button
-          onClick={handleAllocateCentre}
-          className="w-full"
-          size="lg"
-          disabled={selectedTherapies.length === 0 || !selectedTime}
-        >
-          <Sparkles className="mr-2 h-5 w-5" />
-          AyurAI Smart Medical Centre Allocation
-        </Button>
+                {[
+                  { value: "Morning", label: "Morning", time: "8am - 12pm" },
+                  {
+                    value: "Afternoon",
+                    label: "Afternoon",
+                    time: "12pm - 4pm",
+                  },
+                  { value: "Evening", label: "Evening", time: "4pm - 8pm" },
+                ].map(({ value, label, time }) => (
+                  <Label
+                    key={value}
+                    htmlFor={value}
+                    className={`flex flex-col items-center justify-center rounded-md border-2 p-4 font-normal cursor-pointer transition-colors ${
+                      selectedTime === value
+                        ? "border-primary bg-primary/30"
+                        : "border-muted bg-transparent hover:bg-primary/10"
+                    }`}
+                  >
+                    <RadioGroupItem
+                      value={value}
+                      id={value}
+                      className="sr-only"
+                    />
+                    <Clock className="mb-2 h-6 w-6" />
+                    <span className="font-semibold">{label}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {time}
+                    </span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </div>
+            <Button
+              onClick={handleAllocateCentre}
+              className="w-full"
+              size="lg"
+              disabled={
+                selectedTherapies.length === 0 || !selectedTime || isAllocating
+              }
+            >
+              <Sparkles className="mr-2 h-5 w-5" />
+              AyurAI Smart Medical Centre Allocation
+            </Button>
+          </>
+        )}
       </CardContent>
     </Card>
   );
@@ -216,7 +269,7 @@ export default function PatientPage() {
 
   const handleFeedbackSubmit = () => {
     if (!feedback.trim()) return;
-    
+
     addFeedbackToPatient(patientId, feedback);
     toast({
       title: "Feedback Submitted!",
