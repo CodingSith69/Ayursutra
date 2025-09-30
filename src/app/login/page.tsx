@@ -1,14 +1,15 @@
-'use client'
+"use client";
 
-import { useSearchParams, useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
+import { Suspense } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
+} from "@/components/ui/card";
 import {
   Form,
   FormControl,
@@ -16,24 +17,24 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
-import { z } from 'zod';
-import { LogIn } from 'lucide-react';
-import { useAppContext } from '@/context/app-context';
-import { useToast } from '@/hooks/use-toast';
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { LogIn } from "lucide-react";
+import { useAppContext } from "@/context/app-context";
+import { useToast } from "@/hooks/use-toast";
 
 const formSchema = z.object({
-  loginId: z.string().min(1, 'Login ID is required'),
-  password: z.string().min(1, 'Password is required'),
+  loginId: z.string().min(1, "Login ID is required"),
+  password: z.string().min(1, "Password is required"),
 });
 
 type LoginFormValues = z.infer<typeof formSchema>;
 
-function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
+function LoginForm({ role }: { role: "Patient" | "Practitioner" }) {
   const router = useRouter();
   const { toast } = useToast();
   const { getPatientByLogin, getPractitionerCentreByLogin } = useAppContext();
@@ -41,29 +42,41 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      loginId: '',
-      password: '',
+      loginId: "",
+      password: "",
     },
   });
 
   function onSubmit(values: LoginFormValues) {
-    if (role === 'Patient') {
+    if (role === "Patient") {
       const patient = getPatientByLogin(values.loginId);
-      // This is a mock authentication. In a real app, you'd check the password.
       if (patient) {
-        toast({ title: 'Login Successful', description: `Welcome back, ${patient.name}!` });
+        toast({
+          title: "Login Successful",
+          description: `Welcome back, ${patient.name}!`,
+        });
         router.push(`/patient/${patient.id}`);
       } else {
-        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
+        toast({
+          variant: "destructive",
+          title: "Login Failed",
+          description: "Invalid login ID or password.",
+        });
       }
     } else {
       const practitioner = getPractitionerCentreByLogin(values.loginId);
-       // This is a mock authentication.
-       if (practitioner) {
-        toast({ title: 'Login Successful', description: `Welcome back, ${practitioner.centreName}!` });
+      if (practitioner) {
+        toast({
+          title: "Login Successful",
+          description: `Welcome back, ${practitioner.centreName}!`,
+        });
         router.push(`/practitioner/${practitioner.loginId}`);
       } else {
-        toast({ variant: 'destructive', title: 'Login Failed', description: 'Invalid login ID or password.' });
+        toast({
+          variant: "destructive",
+          title: "Login Failed",
+          description: "Invalid login ID or password.",
+        });
       }
     }
   }
@@ -78,7 +91,10 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
             <FormItem>
               <FormLabel>Login ID</FormLabel>
               <FormControl>
-                <Input placeholder={`Enter your ${role.toLowerCase()} ID`} {...field} />
+                <Input
+                  placeholder={`Enter your ${role.toLowerCase()} ID`}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -91,7 +107,11 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <Input type="password" placeholder="Enter your password" {...field} />
+                <Input
+                  type="password"
+                  placeholder="Enter your password"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -105,9 +125,10 @@ function LoginForm({ role }: { role: 'Patient' | 'Practitioner' }) {
   );
 }
 
-export default function LoginPage() {
+// Separate component that uses useSearchParams
+function LoginContent() {
   const searchParams = useSearchParams();
-  const defaultTab = searchParams.get('role') || 'patient';
+  const defaultTab = searchParams.get("role") || "patient";
 
   return (
     <div className="container mx-auto flex min-h-[80vh] items-center justify-center px-4 py-8">
@@ -120,7 +141,9 @@ export default function LoginPage() {
           <TabsContent value="patient">
             <Card>
               <CardHeader className="text-center">
-                <CardTitle className="text-2xl font-headline">Patient Login</CardTitle>
+                <CardTitle className="text-2xl font-headline">
+                  Patient Login
+                </CardTitle>
                 <CardDescription>
                   Access your therapy schedule and progress.
                 </CardDescription>
@@ -133,7 +156,9 @@ export default function LoginPage() {
           <TabsContent value="practitioner">
             <Card>
               <CardHeader className="text-center">
-                <CardTitle className="text-2xl font-headline">Practitioner Login</CardTitle>
+                <CardTitle className="text-2xl font-headline">
+                  Practitioner Login
+                </CardTitle>
                 <CardDescription>
                   Access your dashboard and manage patients.
                 </CardDescription>
@@ -146,5 +171,32 @@ export default function LoginPage() {
         </Tabs>
       </div>
     </div>
+  );
+}
+
+// Loading fallback component
+function LoginPageFallback() {
+  return (
+    <div className="container mx-auto flex min-h-[80vh] items-center justify-center px-4 py-8">
+      <div className="w-full max-w-md">
+        <Card>
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl font-headline">Loading...</CardTitle>
+            <CardDescription>
+              Please wait while we load the login page.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// Main component with Suspense boundary
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginPageFallback />}>
+      <LoginContent />
+    </Suspense>
   );
 }
