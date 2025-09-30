@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useAppContext } from "@/context/app-context";
 import { PatientProgressTracker } from "@/components/patient-progress-tracker";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,7 @@ import {
   Sparkles,
   MapPin,
   Building,
+  Star,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { allStages } from "@/lib/data";
@@ -80,6 +81,7 @@ function CentreAllocation({ patientId }: { patientId: number }) {
     []
   );
   const [selectedTime, setSelectedTime] = React.useState<string>("");
+  const [reminderType, setReminderType] = React.useState<string>("");
   const [isAllocating, setIsAllocating] = React.useState(false);
   const [loadingText, setLoadingText] = React.useState("");
 
@@ -97,6 +99,11 @@ function CentreAllocation({ patientId }: { patientId: number }) {
     const texts = [
       "Analyzing your therapy preferences...",
       "Scanning for available centres nearby...",
+      "Checking practitioner availability...",
+      "Evaluating centre facilities and equipment...",
+      "Matching your requirements with centre specialties...",
+      "Calculating optimal travel distance...",
+      "Verifying appointment slots for your preferred time...",
       "Finalizing the best match for you...",
     ];
     let textIndex = 0;
@@ -107,7 +114,7 @@ function CentreAllocation({ patientId }: { patientId: number }) {
       if (texts[textIndex]) {
         setLoadingText(texts[textIndex]);
       }
-    }, 1000);
+    }, 1200);
 
     setTimeout(() => {
       clearInterval(textInterval);
@@ -135,7 +142,7 @@ function CentreAllocation({ patientId }: { patientId: number }) {
         description: `You have been assigned to ${randomCentre.centreName} for the ${selectedTime} slot.`,
       });
       // No need to set isAllocating to false, as the component will unmount
-    }, 3000);
+    }, 10000);
   };
 
   return (
@@ -196,7 +203,7 @@ function CentreAllocation({ patientId }: { patientId: number }) {
                 className="grid sm:grid-cols-3 gap-4"
               >
                 {[
-                  { value: "Morning", label: "Morning", time: "8am - 12pm" },
+                  { value: "Morning", label: "Morning", time: "9am - 12pm" },
                   {
                     value: "Afternoon",
                     label: "Afternoon",
@@ -227,12 +234,69 @@ function CentreAllocation({ patientId }: { patientId: number }) {
                 ))}
               </RadioGroup>
             </div>
+
+            <div>
+              <h3 className="font-semibold mb-4 text-lg">
+                3. Reminder Preference
+              </h3>
+              <RadioGroup
+                value={reminderType}
+                onValueChange={setReminderType}
+                className="grid sm:grid-cols-3 gap-4"
+              >
+                {[
+                  {
+                    value: "SMS",
+                    label: "SMS Only",
+                    description: "Text message notifications",
+                    icon: "📱",
+                  },
+                  {
+                    value: "Email",
+                    label: "Email Only",
+                    description: "Email notifications",
+                    icon: "📧",
+                  },
+                  {
+                    value: "Both",
+                    label: "Both",
+                    description: "SMS + Email notifications",
+                    icon: "📱📧",
+                  },
+                ].map(({ value, label, description, icon }) => (
+                  <Label
+                    key={value}
+                    htmlFor={`reminder-${value}`}
+                    className={`flex flex-col items-center justify-center rounded-md border-2 p-4 font-normal cursor-pointer transition-colors ${
+                      reminderType === value
+                        ? "border-primary bg-primary/30"
+                        : "border-muted bg-transparent hover:bg-primary/10"
+                    }`}
+                  >
+                    <RadioGroupItem
+                      value={value}
+                      id={`reminder-${value}`}
+                      className="sr-only"
+                    />
+                    <span className="text-2xl mb-2">{icon}</span>
+                    <span className="font-semibold">{label}</span>
+                    <span className="text-xs text-muted-foreground text-center">
+                      {description}
+                    </span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </div>
+
             <Button
               onClick={handleAllocateCentre}
               className="w-full"
               size="lg"
               disabled={
-                selectedTherapies.length === 0 || !selectedTime || isAllocating
+                selectedTherapies.length === 0 ||
+                !selectedTime ||
+                !reminderType ||
+                isAllocating
               }
             >
               <Sparkles className="mr-2 h-5 w-5" />
@@ -247,6 +311,7 @@ function CentreAllocation({ patientId }: { patientId: number }) {
 
 export default function PatientPage() {
   const params = useParams();
+  const router = useRouter();
   const {
     patients,
     getPatientById,
@@ -299,7 +364,6 @@ export default function PatientPage() {
     );
   }
 
-  // ...existing code...
   return (
     <div className="container mx-auto px-4 py-8">
       {patient.centreId && assignedCentre ? (
@@ -401,9 +465,19 @@ export default function PatientPage() {
                   onChange={(e) => setFeedback(e.target.value)}
                   rows={4}
                 />
-                <Button onClick={handleFeedbackSubmit} disabled={!feedback}>
-                  Send Feedback
-                </Button>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button onClick={handleFeedbackSubmit} disabled={!feedback} className="flex-1">
+                    Send Feedback
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => router.push("/patient/feedback")}
+                    className="flex-1 flex items-center gap-2"
+                  >
+                    <Star className="w-4 h-4" />
+                    Rate Experience
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           </div>

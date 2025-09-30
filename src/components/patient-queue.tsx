@@ -72,6 +72,10 @@ export function PatientQueue({
   const isPatientWaiting = currentPatient?.stages.some(
     (s) => s.status === "Pending"
   );
+  
+  const isPatientInProgress = currentPatient?.stages.some(
+    (s) => s.status === "In-Progress"
+  );
 
   const patientsInProgress = centrePatients.filter((p) =>
     p.stages.some((s) => s.status === "In-Progress")
@@ -95,14 +99,27 @@ export function PatientQueue({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {isPatientWaiting && (
-          <div className="p-4 bg-primary/10 rounded-lg text-center">
-            <p className="font-semibold text-primary">
-              Your Estimated Wait Time
+        {(isPatientWaiting || isPatientInProgress) && (
+          <div className={`p-4 rounded-lg text-center ${
+            isPatientInProgress 
+              ? "bg-green-100 border border-green-300" 
+              : "bg-primary/10"
+          }`}>
+            <p className={`font-semibold ${
+              isPatientInProgress ? "text-green-700" : "text-primary"
+            }`}>
+              {isPatientInProgress ? "Your Status" : "Time Until Your Turn"}
             </p>
-            <p className="text-3xl font-bold font-headline">
-              {formatWaitTime(estimatedWaitTime)}
+            <p className={`text-3xl font-bold font-headline ${
+              isPatientInProgress ? "text-green-800" : ""
+            }`}>
+              {isPatientInProgress ? "IN PROCESS" : formatWaitTime(estimatedWaitTime)}
             </p>
+            {isPatientInProgress && (
+              <p className="text-sm text-green-600 mt-1">
+                {currentPatient.stages.find(s => s.status === "In-Progress")?.name}
+              </p>
+            )}
           </div>
         )}
 

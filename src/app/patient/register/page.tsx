@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/card';
 import { useAppContext } from '@/context/app-context';
 import { useToast } from '@/hooks/use-toast';
-import { UserPlus, Upload } from 'lucide-react';
+import { UserPlus, Upload, LocateFixed } from 'lucide-react';
 import { patientSchema } from '@/lib/types';
 
 
@@ -117,7 +117,8 @@ export default function PatientRegisterPage() {
                 )} />
               </div>
                <FormField control={form.control} name="address" render={({ field }) => (
-                    <FormItem><FormLabel>Address</FormLabel><FormControl><Input placeholder="Enter your address" {...field} /></FormControl><FormMessage /></FormItem>
+                    <><FormItem><FormLabel>Address</FormLabel><FormControl><Input placeholder="Enter your address" {...field} /></FormControl><FormMessage /></FormItem>
+                    <Button variant="outline" size="sm" type="button"><LocateFixed className="mr-2 h-4 w-4" />Use Current Location</Button></>
                 )} />
 
               <h3 className="text-lg font-semibold border-b pb-2">Medical Information</h3>
@@ -138,7 +139,7 @@ export default function PatientRegisterPage() {
                     <FormMessage />
                   </FormItem>
                 )} />
-                 <Button variant="outline" size="sm" type="button" disabled><Upload className="mr-2 h-4 w-4" /> Upload Document</Button>
+                 <Button variant="outline" size="sm" type="button"><Upload className="mr-2 h-4 w-4" /> Upload Document</Button>
               </div>
 
               <FormField control={form.control} name="allergies" render={({ field }) => (
