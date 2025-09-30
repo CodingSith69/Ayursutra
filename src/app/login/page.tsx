@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -125,15 +125,50 @@ function LoginForm({ role }: { role: "Patient" | "Practitioner" }) {
   );
 }
 
-// Separate component that uses useSearchParams
-function LoginContent() {
-  const searchParams = useSearchParams();
-  const defaultTab = searchParams.get("role") || "patient";
+export default function LoginPage() {
+  const [defaultTab, setDefaultTab] = useState("patient");
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    // This only runs on the client side
+    setIsClient(true);
+
+    // Get the role from URL search params
+    const searchParams = new URLSearchParams(window.location.search);
+    const role = searchParams.get("role");
+    if (role === "practitioner" || role === "patient") {
+      setDefaultTab(role);
+    }
+  }, []);
+
+  // Show a loading state until we're on the client
+  if (!isClient) {
+    return (
+      <div className="container mx-auto flex min-h-[80vh] items-center justify-center px-4 py-8">
+        <div className="w-full max-w-md">
+          <Card>
+            <CardHeader className="text-center">
+              <CardTitle className="text-2xl font-headline">
+                Loading...
+              </CardTitle>
+              <CardDescription>
+                Please wait while we load the login page.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto flex min-h-[80vh] items-center justify-center px-4 py-8">
       <div className="w-full max-w-md">
-        <Tabs defaultValue={defaultTab} className="w-full">
+        <Tabs
+          value={defaultTab}
+          onValueChange={setDefaultTab}
+          className="w-full"
+        >
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="patient">Patient</TabsTrigger>
             <TabsTrigger value="practitioner">Practitioner</TabsTrigger>
@@ -171,32 +206,5 @@ function LoginContent() {
         </Tabs>
       </div>
     </div>
-  );
-}
-
-// Loading fallback component
-function LoginPageFallback() {
-  return (
-    <div className="container mx-auto flex min-h-[80vh] items-center justify-center px-4 py-8">
-      <div className="w-full max-w-md">
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-headline">Loading...</CardTitle>
-            <CardDescription>
-              Please wait while we load the login page.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-// Main component with Suspense boundary
-export default function LoginPage() {
-  return (
-    <Suspense fallback={<LoginPageFallback />}>
-      <LoginContent />
-    </Suspense>
   );
 }
