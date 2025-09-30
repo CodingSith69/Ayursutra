@@ -278,7 +278,6 @@ function CentreAllocation({ patientId }: { patientId: number }) {
                       id={`reminder-${value}`}
                       className="sr-only"
                     />
-                    <span className="text-2xl mb-2">{icon}</span>
                     <span className="font-semibold">{label}</span>
                     <span className="text-xs text-muted-foreground text-center">
                       {description}
