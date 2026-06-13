@@ -1,5 +1,3 @@
-# Firebase Studio
+# Ayursutra : An Ayurveda Scheduling Application.
 
-This is a NextJS starter in Firebase Studio.
-
-To get started, take a look at src/app/page.tsx.
+Utilizes Groq as an assistant to help schedule appointments.
