@@ -13,3 +13,5 @@ to follow up and provide information on treatment plans,
 allowing consultation as well as symptom tracking and side effect 
 resolutions for patients.
 
+Demo Link: https://ayursutra-beta.vercel.app/
+
